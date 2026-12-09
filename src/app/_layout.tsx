@@ -1,18 +1,5 @@
-import {
-  Poppins_400Regular,
-  Poppins_600SemiBold,
-  Poppins_700Bold,
-  useFonts,
-} from "@expo-google-fonts/poppins";
-import {
-  DarkTheme,
-  DefaultTheme,
-  Stack,
-  ThemeProvider,
-  router,
-  useRootNavigationState,
-  useSegments,
-} from "expo-router"; // BARU: tambah router, useRootNavigationState, useSegments
+import { Poppins_400Regular, Poppins_600SemiBold, Poppins_700Bold, useFonts } from "@expo-google-fonts/poppins";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router, useRootNavigationState, useSegments } from "expo-router"; // BARU: tambah router, useRootNavigationState, useSegments
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react"; // BARU
 import { useColorScheme } from "react-native";
@@ -34,8 +21,7 @@ function AuthGate() {
     if (loading) return; // satpam masih ngecek, tahan dulu
 
     const first = (segments as string[])[0];
-    const isPublicPage =
-      first === undefined || first === "login" || first === "register";
+    const isPublicPage = first === undefined || first === "login" || first === "register";
 
     if (!session && !isPublicPage) {
       router.replace("/login");
@@ -65,40 +51,17 @@ export default function RootLayout() {
           <AuthGate />
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="index" />
-            <Stack.Screen
-              name="choose-band"
-              options={{ animation: "slide_from_right" }}
-            />
-            <Stack.Screen
-              name="daily-goal"
-              options={{ animation: "slide_from_right" }}
-            />
-            <Stack.Screen
-              name="choose-starter"
-              options={{ animation: "slide_from_right" }}
-            />
-            <Stack.Screen
-              name="rest-day"
-              options={{ animation: "slide_from_right" }}
-            />
-            <Stack.Screen
-              name="your-name"
-              options={{ animation: "slide_from_right" }}
-            />
-            <Stack.Screen
-              name="ready"
-              options={{ animation: "slide_from_right" }}
-            />
+            <Stack.Screen name="choose-band" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="daily-goal" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="choose-starter" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="rest-day" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="your-name" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="ready" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="streak" options={{ animation: "fade" }} />
-            <Stack.Screen
-              name="reading"
-              options={{ animation: "slide_from_right" }}
-            />
-            <Stack.Screen
-              name="listening"
-              options={{ animation: "slide_from_right" }}
-            />
+            <Stack.Screen name="reading" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="listening" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="camera" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
           </Stack>
         </ThemeProvider>
       </UserProvider>
