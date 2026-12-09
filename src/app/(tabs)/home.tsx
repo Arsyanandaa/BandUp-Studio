@@ -65,7 +65,6 @@ export default function Home() {
   const week = buildWeek(today, completed);
   const streak = calcStreak(today, completed);
 
-  // BARU: fungsi sign out
   const handleSignOut = async () => {
     setSigningOut(true);
     const { error } = await supabase.auth.signOut();
@@ -121,7 +120,7 @@ export default function Home() {
             backgroundColor: "#9B7EDE",
           }}
         >
-          <Text style={{ color: "white", textAlign: "center", fontWeight: "600" }}>Buka Notes</Text>
+          <Text style={{ color: "white", textAlign: "center", fontWeight: "600" }}>Buka Catatan</Text>
         </TouchableOpacity>
       </ScrollView>
     </View>

@@ -1,35 +1,41 @@
-import { onboardingstyles } from "@/styles/onboarding-band";
-import { View, Text, ImageBackground, Image } from 'react-native'
-import PrimaryButton from "../components/PrimaryButton"
+import { welcomeStyles as s } from "@/styles/welcome";
 import { router } from "expo-router";
+import { Image, Text, TouchableOpacity, View } from "react-native";
 
-const WelcomeScreen = () => {
-  const handelGetStarted = () => {
-    router.push("/login");
-  };
+export default function WelcomeScreen() {
   return (
-    <ImageBackground
-      source={require("../../assets/images/bg-night.jpg")}
-      resizeMode="cover"
-      style={{ flex: 1 }}
-    >
-      
-    <View style={onboardingstyles.content}>
-      <Text style={onboardingstyles.title}>Selamat datang di BandUp</Text>
-      <Text style={onboardingstyles. subTitle}>Tingkatkan kemampuan IELTS anda, satu misi demi satu misi. Taklukkan tantangan, kumpulkan karakter, dan raih skor target anda.</Text>
+    <View style={s.container}>
+      <View style={s.top}>
+        <Image
+          source={require("../../assets/images/welcome-illustration.jpg")}
+          style={s.illustration}
+          resizeMode="contain"
+        />
+      </View>
 
-      <Image
-        source={require("../../assets/images/welcome-birds.png")}
-        style={onboardingstyles.welcomeImage}
-        resizeMode="contain"/>
+      <View style={s.middle}>
+        <Text style={s.title}>Siap naik band IELTS?</Text>
+        <Text style={s.subtitle}>
+          Belajar IELTS jadi lebih seru, satu misi demi satu misi.
+        </Text>
+      </View>
+
+      <View style={s.bottom}>
+        <TouchableOpacity
+          style={s.button}
+          activeOpacity={0.8}
+          onPress={() => router.push("/register")}
+        >
+          <Text style={s.buttonText}>SIGN UP</Text>
+        </TouchableOpacity>
+
+        <View style={s.loginRow}>
+          <Text style={s.loginText}>SUDAH PUNYA AKUN? </Text>
+          <TouchableOpacity onPress={() => router.push("/login")}>
+            <Text style={s.loginLink}>LOG IN</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
     </View>
-    <PrimaryButton
-        title="GET STARTED"
-        onPress={(handelGetStarted)}
-      />
-    </ImageBackground>
-    
-  )
+  );
 }
-
-export default WelcomeScreen

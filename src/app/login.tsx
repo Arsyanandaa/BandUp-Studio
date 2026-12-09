@@ -1,17 +1,16 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Text, TextInput, TouchableOpacity, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import AuthInput from "../components/AuthInput";
 import { supabase } from "../lib/supabase";
-
-const colors = {
-  background: "#F3EEFF", // ungu susu
-  card: "#FFFFFF",
-  border: "#C9B8F0",
-  primary: "#9B7EDE",
-  primaryDisabled: "#D3C6F2",
-  text: "#3B2A63",
-  placeholder: "#9A8CB8",
-};
+import { authColors, authStyles as s } from "../styles/auth";
 
 export default function LoginScreen() {
   const [email, setEmail] = useState("");
@@ -35,77 +34,69 @@ export default function LoginScreen() {
     }
   };
 
-  const inputStyle = {
-    backgroundColor: colors.card,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 12,
-    color: colors.text,
+  const handleBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
   };
 
   return (
-    <View
-      style={{
-        flex: 1,
-        justifyContent: "center",
-        padding: 24,
-        backgroundColor: colors.background,
-      }}
+    <KeyboardAvoidingView
+      style={s.flex}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <Text
-        style={{
-          fontSize: 28,
-          fontWeight: "700",
-          marginBottom: 20,
-          color: colors.text,
-        }}
+      <ScrollView
+        contentContainerStyle={s.container}
+        keyboardShouldPersistTaps="handled"
       >
-        Login
-      </Text>
+        <TouchableOpacity style={s.backButton} onPress={handleBack}>
+          <Text style={s.backText}>←</Text>
+        </TouchableOpacity>
 
-      <TextInput placeholder="Email" placeholderTextColor={colors.placeholder} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" style={inputStyle} />
+        <Text style={s.title}>Selamat datang kembali</Text>
 
-      <TextInput placeholder="Password" placeholderTextColor={colors.placeholder} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" style={inputStyle} />
+        <AuthInput
+          placeholder="Email"
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          keyboardType="email-address"
+        />
 
-      <TouchableOpacity
-        onPress={handleLogin}
-        disabled={loading}
-        style={{
-          backgroundColor: loading ? colors.primaryDisabled : colors.primary,
-          padding: 14,
-          borderRadius: 12,
-          marginTop: 4,
-        }}
-      >
-        <Text
-          style={{
-            color: "white",
-            textAlign: "center",
-            fontWeight: "600",
-            fontSize: 16,
-          }}
+        <AuthInput
+          placeholder="Password"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          autoCapitalize="none"
+        />
+
+        {message !== "" && (
+          <Text
+            style={[
+              s.message,
+              { color: isError ? authColors.error : authColors.success },
+            ]}
+          >
+            {message}
+          </Text>
+        )}
+
+        <TouchableOpacity
+          style={[s.button, loading && s.buttonDisabled]}
+          onPress={handleLogin}
+          disabled={loading}
+          activeOpacity={0.8}
         >
-          {loading ? "Loading..." : "Masuk"}
-        </Text>
-      </TouchableOpacity>
+          <Text style={s.buttonText}>{loading ? "LOADING..." : "LOG IN"}</Text>
+        </TouchableOpacity>
 
-      {message !== "" && (
-        <Text
-          style={{
-            marginTop: 12,
-            textAlign: "center",
-            color: isError ? "#C0392B" : "#2E8B57",
-          }}
-        >
-          {message}
-        </Text>
-      )}
-
-      <TouchableOpacity onPress={() => router.push("/register")} style={{ marginTop: 16 }}>
-        <Text style={{ textAlign: "center", color: colors.primary, fontWeight: "500" }}>Belum punya akun? Daftar</Text>
-      </TouchableOpacity>
-    </View>
+        <View style={s.switchRow}>
+          <Text style={s.switchText}>BELUM PUNYA AKUN? </Text>
+          <TouchableOpacity onPress={() => router.replace("/register")}>
+            <Text style={s.switchLink}>SIGN UP</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

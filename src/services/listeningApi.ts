@@ -1,30 +1,17 @@
-// === GANTI 3 BAGIAN INI PAS DI LAB ===
 
-// 1. URL API dari aslab
-const URL = "https://jsonplaceholder.typicode.com/users";
-
+const URL = "https://reqres.in/api/users";
 
 interface RawItem {
   id: number;
-  name: string;
-  username: string;
   email: string;
-  phone: string;
-  website: string;
-  address: {
-    street: string;
-    suite: string;
-    city: string;
-    zipcode: string;
-    geo: { lat: string; lng: string };
-  };
-  company: { name: string; catchPhrase: string; bs: string };
+  first_name: string;
+  last_name: string;
+  avatar: string;
 }
 
-// 3. Mapper: data mentah jadi bentuk standar
 const toItem = (raw: RawItem): Item => ({
   id: String(raw.id),
-  title: raw.name,
+  title: `${raw.first_name} ${raw.last_name}`,
   subtitle: "",
   body: raw.email,
 });
@@ -36,15 +23,17 @@ export interface Item {
   body: string;
 }
 
-// Async function: async/await
+interface RawResponse {
+  data: RawItem[];
+}
+
 export async function fetchItems(): Promise<Item[]> {
   const res = await fetch(URL);
   if (!res.ok) throw new Error(`Request gagal (${res.status})`);
-  const data: RawItem[] = await res.json();
-  return data.map(toItem);
+  const data: RawResponse = await res.json();
+  return data.data.map(toItem);
 }
 
-// Promise manual: resolve, reject, then
 export function fetchItemsPromise(): Promise<Item[]> {
   return new Promise((resolve, reject) => {
     fetch(URL)
@@ -53,10 +42,10 @@ export function fetchItemsPromise(): Promise<Item[]> {
           reject(new Error(`Request gagal (${res.status})`));
           return null;
         }
-        return res.json() as Promise<RawItem[]>;
+        return res.json() as Promise<RawResponse>;
       })
       .then((data) => {
-        if (data) resolve(data.map(toItem));
+        if (data) resolve(data.data.map(toItem));
       })
       .catch(reject);
   });

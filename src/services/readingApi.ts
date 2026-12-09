@@ -26,7 +26,7 @@ const toArticle = (data: WikiResponse): Article => ({
   image: data.thumbnail?.source,
 });
 
-// Async function buatan sendiri, memakai fetch bawaan
+// Async
 export async function fetchArticle(): Promise<Article> {
 const res = await fetch(URL, { headers: HEADERS });
   if (!res.ok) throw new Error(`Request gagal (${res.status})`);
@@ -34,7 +34,7 @@ const res = await fetch(URL, { headers: HEADERS });
   return toArticle(data);
 }
 
-// Versi Promise manual: resolve, reject, then
+// resolve, reject, then
 export function fetchArticlePromise(): Promise<Article> {
   return new Promise((resolve, reject) => {
     fetch(URL, { headers: HEADERS })
