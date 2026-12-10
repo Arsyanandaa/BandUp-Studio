@@ -1,3 +1,4 @@
+import { StudySpotCard } from "@/components/study-spot-card";
 import { useAuth } from "@/context/auth-context";
 import { useUser } from "@/context/user-context";
 import { useProfile } from "@/hooks/use-profile";
@@ -431,13 +432,7 @@ export default function Afsar() {
 
         <SectionTitle title="Study Spot" />
         <Animated.View entering={FadeInDown.delay(780).springify()}>
-          <PressableScale style={[styles.card, styles.soon]} onPress={() => comingSoon("Lokasi")}>
-            <Ionicons name="location-outline" size={26} color={ui.accent} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.soonTitle}>Lokasi belajarmu</Text>
-              <Text style={styles.soonSub}>Step 7 · expo-location</Text>
-            </View>
-          </PressableScale>
+          <StudySpotCard city={profile?.location_city ?? null} onSaved={refresh} />
         </Animated.View>
 
         {/* Menu */}
