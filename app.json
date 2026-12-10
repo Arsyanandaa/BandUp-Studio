@@ -38,7 +38,21 @@
       "expo-status-bar",
       "expo-web-browser",
       "expo-secure-store",
-      "expo-video"
+      "expo-video",
+      "expo-notifications",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "BandUp butuh kamera buat foto profil dan catatan kamu.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "BandUp butuh lokasi buat nampilin kota dan tempat belajar di dekatmu."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

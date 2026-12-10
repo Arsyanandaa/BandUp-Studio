@@ -4,6 +4,8 @@ import { useAuth } from "@/context/auth-context";
 import { useUser } from "@/context/user-context";
 import { useProfile } from "@/hooks/use-profile";
 import { saveAvatar } from "@/lib/avatar";
+import { successHaptic } from "@/lib/haptics";
+import { notifyAvatarUpdated } from "@/lib/notify";
 import { supabase } from "@/lib/supabase";
 import { uploadToBucket } from "@/lib/upload";
 import { colors } from "@/styles/home";
@@ -200,7 +202,8 @@ export default function Afsar() {
     try {
       await saveAvatar(session!.user.id, res.assets[0].uri);
       await refresh();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      notifyAvatarUpdated();
+      successHaptic();
     } catch (e: any) {
       Alert.alert("Gagal upload foto", e.message ?? "Coba lagi ya.");
     } finally {

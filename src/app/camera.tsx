@@ -1,23 +1,16 @@
-import { useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Linking,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { CameraView, useCameraPermissions } from "expo-camera";
-import type { CameraType } from "expo-camera";
-import { Image } from "expo-image";
-import * as Haptics from "expo-haptics";
-import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors } from "@/styles/home";
 import { useAuth } from "@/context/auth-context";
 import { saveAvatar } from "@/lib/avatar";
+import { colors } from "@/styles/home";
+import { Ionicons } from "@expo/vector-icons";
+import type { CameraType } from "expo-camera";
+import { CameraView, useCameraPermissions } from "expo-camera";
+import { notifyAvatarUpdated } from "@/lib/notify";
+import { successHaptic, tapHaptic } from "@/lib/haptics";
+import { Image } from "expo-image";
+import { router } from "expo-router";
+import { useRef, useState } from "react";
+import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const ACCENT = "#8B93FF";
 
@@ -46,18 +39,9 @@ export default function CameraScreen() {
       <View style={[styles.center, { backgroundColor: colors.background, padding: 32 }]}>
         <Ionicons name="camera-outline" size={56} color={ACCENT} />
         <Text style={styles.title}>Izin kamera dibutuhkan</Text>
-        <Text style={styles.sub}>
-          BandUp butuh kamera buat ambil foto profil kamu.
-        </Text>
-        <Pressable
-          style={styles.primaryBtn}
-          onPress={() =>
-            permission.canAskAgain ? requestPermission() : Linking.openSettings()
-          }
-        >
-          <Text style={styles.primaryText}>
-            {permission.canAskAgain ? "Izinkan kamera" : "Buka pengaturan"}
-          </Text>
+        <Text style={styles.sub}>BandUp butuh kamera buat ambil foto profil kamu.</Text>
+        <Pressable style={styles.primaryBtn} onPress={() => (permission.canAskAgain ? requestPermission() : Linking.openSettings())}>
+          <Text style={styles.primaryText}>{permission.canAskAgain ? "Izinkan kamera" : "Buka pengaturan"}</Text>
         </Pressable>
         <Pressable onPress={() => router.back()} style={{ marginTop: 16 }}>
           <Text style={styles.sub}>Batal</Text>
@@ -67,7 +51,7 @@ export default function CameraScreen() {
   }
 
   const takePhoto = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    tapHaptic();
     const photo = await cameraRef.current?.takePictureAsync({ quality: 0.7 });
     if (photo) setPhotoUri(photo.uri);
   };
@@ -77,7 +61,8 @@ export default function CameraScreen() {
     setSaving(true);
     try {
       await saveAvatar(session.user.id, photoUri);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      notifyAvatarUpdated();
+      successHaptic();
       router.back();
     } catch (e: any) {
       Alert.alert("Gagal upload foto", e.message ?? "Coba lagi ya.");
@@ -91,19 +76,11 @@ export default function CameraScreen() {
       <View style={{ flex: 1, backgroundColor: "#000" }}>
         <Image source={{ uri: photoUri }} style={{ flex: 1 }} contentFit="cover" />
         <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 24 }]}>
-          <Pressable
-            style={styles.ghostBtn}
-            onPress={() => setPhotoUri(null)}
-            disabled={saving}
-          >
+          <Pressable style={styles.ghostBtn} onPress={() => setPhotoUri(null)} disabled={saving}>
             <Text style={styles.primaryText}>Ulangi</Text>
           </Pressable>
           <Pressable style={styles.primaryBtn} onPress={usePhoto} disabled={saving}>
-            {saving ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.primaryText}>Pakai foto ini</Text>
-            )}
+            {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>Pakai foto ini</Text>}
           </Pressable>
         </View>
       </View>
@@ -115,10 +92,7 @@ export default function CameraScreen() {
     <View style={{ flex: 1, backgroundColor: "#000" }}>
       <CameraView ref={cameraRef} style={{ flex: 1 }} facing={facing} />
 
-      <Pressable
-        onPress={() => router.back()}
-        style={[styles.roundBtn, { top: insets.top + 12, left: 16 }]}
-      >
+      <Pressable onPress={() => router.back()} style={[styles.roundBtn, { top: insets.top + 12, left: 16 }]}>
         <Ionicons name="close" size={24} color="#fff" />
       </Pressable>
 
@@ -127,10 +101,7 @@ export default function CameraScreen() {
         <Pressable onPress={takePhoto} style={styles.shutterOuter}>
           <View style={styles.shutterInner} />
         </Pressable>
-        <Pressable
-          onPress={() => setFacing((f) => (f === "front" ? "back" : "front"))}
-          style={styles.flipBtn}
-        >
+        <Pressable onPress={() => setFacing((f) => (f === "front" ? "back" : "front"))} style={styles.flipBtn}>
           <Ionicons name="camera-reverse" size={26} color="#fff" />
         </Pressable>
       </View>
