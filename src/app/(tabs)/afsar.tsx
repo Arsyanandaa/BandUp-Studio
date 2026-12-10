@@ -1,3 +1,4 @@
+import { DocumentsCard } from "@/components/documents-card";
 import { StudySpotCard } from "@/components/study-spot-card";
 import { useAuth } from "@/context/auth-context";
 import { useUser } from "@/context/user-context";
@@ -421,13 +422,7 @@ export default function Afsar() {
         {/* Placeholder fitur modul */}
         <SectionTitle title="Koleksi Dokumen" />
         <Animated.View entering={FadeInDown.delay(700).springify()}>
-          <PressableScale style={[styles.card, styles.soon]} onPress={() => comingSoon("Upload dokumen")}>
-            <Ionicons name="document-attach-outline" size={26} color={ui.accent} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.soonTitle}>Upload materi & sertifikat</Text>
-              <Text style={styles.soonSub}>Step 6 · expo-document-picker</Text>
-            </View>
-          </PressableScale>
+          <DocumentsCard />
         </Animated.View>
 
         <SectionTitle title="Study Spot" />
