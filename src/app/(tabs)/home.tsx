@@ -79,6 +79,9 @@ export default function Home() {
     <View style={s.container}>
       <StatusBar barStyle="light-content" />
       <Image source={homeAssets.background} style={s.background} resizeMode="cover" />
+      <TouchableOpacity onPress={() => router.push("/notifications" as any)} style={{ marginTop: 24, marginHorizontal: 24, padding: 14, borderRadius: 12, backgroundColor: "#9B7EDE" }}>
+        <Text style={{ color: "white", textAlign: "center", fontWeight: "600" }}>Notifikasi</Text>
+      </TouchableOpacity>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scrollContent}>
         <HomeHeader name={name || "Zoe"} />
         <ProgressCard percent={91} totalLabel="Total belajar" totalValue="6 jam 20 menit" details={["10 jam lagi", "3 jam 40 menit"]} />
