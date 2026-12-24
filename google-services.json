@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "699134195711",
+    "project_id": "module-6-15b00",
+    "storage_bucket": "module-6-15b00.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:699134195711:android:4e70a29e55e26b4abb99ca",
+        "android_client_info": {
+          "package_name": "com.bandup.studio"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDGsJko0bHYsNrMvXDm6AmsTTWEWlljyvw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
