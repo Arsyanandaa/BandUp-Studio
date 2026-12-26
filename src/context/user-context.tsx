@@ -33,6 +33,7 @@ export type UserContextType = OnboardingData & {
   setRestDays: (days: string[]) => void;
   completeOnboarding: () => void;
   resetUserData: () => void;
+  clearAccountData: () => void; // dipakai saat logout
   // Tujuan setelah onboarding (tidak disimpan): "register" kalau datang dari tombol Daftar
   nextAfterOnboarding: "register" | null;
   setNextAfterOnboarding: (next: "register" | null) => void;
@@ -80,6 +81,8 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         setRestDays: (restDays) => update({ restDays }),
         completeOnboarding: () => update({ onboardingDone: true }),
         resetUserData: () => setData(EMPTY_DATA),
+        // Hapus data akun, tapi onboarding tidak diulang
+        clearAccountData: () => setData({ ...EMPTY_DATA, onboardingDone: true }),
         nextAfterOnboarding,
         setNextAfterOnboarding,
       }}

@@ -5,19 +5,8 @@ import { ImageBackground, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import StepProgress from "../components/StepProgress";
 import { useUser } from "../context/user-context";
+import { BAND_OPTIONS } from "../constants/options";
 import PrimaryButton from "../components/PrimaryButton";
-
-type BandOption = {
-  id: string;
-  label: string;
-};
-
-const bandOptions: BandOption[] = [
-  { id: "7.0", label: "7.0+" },
-  { id: "6.5", label: "6.5" },
-  { id: "6.0", label: "6.0" },
-  { id: "5.5", label: "5.5" },
-];
 
 const ChooseBandScreen = () => {
   const { targetBand: selectedBand, setTargetBand: setSelectedBand } = useUser();
@@ -51,7 +40,7 @@ const ChooseBandScreen = () => {
       </View>
 
       <View style={onboardingstyles.bandGrid}>
-        {bandOptions.map((band) => {
+        {BAND_OPTIONS.map((band) => {
           const isSelected = selectedBand === band.id;
 
           return (

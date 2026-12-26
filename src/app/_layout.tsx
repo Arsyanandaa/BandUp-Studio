@@ -16,19 +16,31 @@ SplashScreen.preventAutoHideAsync();
 // Guest boleh pakai app. Yang dijaga cuma: kalau sudah login, jangan diam di halaman login/register.
 function AuthGate() {
   const { session, loading } = useAuth();
-  const { ready, onboardingDone, completeOnboarding } = useUser();
+  const { ready, onboardingDone, completeOnboarding, clearAccountData } = useUser();
+  const wasLoggedIn = useRef(false);
   const segments = useSegments();
   const navState = useRootNavigationState();
 
   useEffect(() => {
-    if (!navState?.key || loading || !ready || !session) return;
+    if (!navState?.key || loading || !ready) return;
+
+    if (!session) {
+      // Baru saja logout: bersihkan data di HP, balik ke Home sebagai guest
+      if (wasLoggedIn.current) {
+        wasLoggedIn.current = false;
+        clearAccountData();
+        resetTo("/(tabs)/home");
+      }
+      return;
+    }
+    wasLoggedIn.current = true;
 
     // Akun yang login dianggap sudah onboarding, jadi setelah logout balik ke Home (guest)
     if (!onboardingDone) completeOnboarding();
 
     const first = (segments as string[])[0];
     if (first === "login" || first === "register") resetTo("/(tabs)/home");
-  }, [session, loading, ready, onboardingDone, completeOnboarding, segments, navState?.key]);
+  }, [session, loading, ready, onboardingDone, completeOnboarding, clearAccountData, segments, navState?.key]);
 
   return null;
 }
@@ -86,6 +98,7 @@ export default function RootLayout() {
             <Stack.Screen name="your-name" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="ready" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="edit-profile" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="streak" options={{ animation: "fade" }} />
             <Stack.Screen name="reading" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="listening" options={{ animation: "slide_from_right" }} />

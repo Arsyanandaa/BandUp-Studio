@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { GOAL_MINUTES } from "../constants/options";
 import StepProgress from "../components/StepProgress";
 import { useUser } from "../context/user-context";
 import { onboardingStyles } from "../styles/onboarding";
@@ -32,7 +33,7 @@ const buildGoalOptions = (minutesList: number[]): GoalOption[] => {
   return result;
 };
 
-const GOAL_OPTIONS = buildGoalOptions([5, 10, 20, 30]);
+const GOAL_OPTIONS = buildGoalOptions(GOAL_MINUTES);
 
 const DailyGoalScreen = () => {
   const { dailyGoal: selectedGoal, setDailyGoal: setSelectedGoal, completeOnboarding } = useUser();

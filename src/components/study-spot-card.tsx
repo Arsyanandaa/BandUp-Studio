@@ -4,7 +4,14 @@ import { supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { useState } from "react";
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 const ui = {
   card: "#0E1A4F",
@@ -25,7 +32,9 @@ export function StudySpotCard({ city, onSaved }: Props) {
 
   const [status, setStatus] = useState<Location.PermissionStatus | null>(null);
   const [canAskAgain, setCanAskAgain] = useState(true);
-  const [location, setLocation] = useState<Location.LocationObject | null>(null);
+  const [location, setLocation] = useState<Location.LocationObject | null>(
+    null,
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,28 +42,27 @@ export function StudySpotCard({ city, onSaved }: Props) {
     setLoading(true);
     setError(null);
     try {
-      // 1. Minta izin foreground
       const perm = await Location.requestForegroundPermissionsAsync();
       setStatus(perm.status);
       setCanAskAgain(perm.canAskAgain);
       if (perm.status !== Location.PermissionStatus.GRANTED) return;
 
-      // 2. Ambil koordinat
       const loc = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
       });
       setLocation(loc);
 
-      // 3. Koordinat -> nama kota (boleh gagal, tidak fatal)
       let cityName: string | null = null;
       try {
         const [place] = await Location.reverseGeocodeAsync(loc.coords);
         cityName = place?.city ?? place?.subregion ?? place?.region ?? null;
       } catch {}
 
-      // 4. Simpan kota ke profil
       if (cityName && session) {
-        const { error: dbError } = await supabase.from("profiles").update({ location_city: cityName }).eq("id", session.user.id);
+        const { error: dbError } = await supabase
+          .from("profiles")
+          .update({ location_city: cityName })
+          .eq("id", session.user.id);
         if (dbError) throw dbError;
         onSaved?.();
       }
@@ -74,26 +82,40 @@ export function StudySpotCard({ city, onSaved }: Props) {
         <Ionicons name="location" size={24} color={ui.accent} />
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>{city ?? "Lokasi belajarmu"}</Text>
-          <Text style={styles.sub}>{city ? "Kota tersimpan di profil" : "Belum ada lokasi"}</Text>
+          <Text style={styles.sub}>
+            {city ? "Kota tersimpan di profil" : "Belum ada lokasi"}
+          </Text>
         </View>
       </View>
 
-      {/* Izin ditolak */}
       {denied ? (
         <View style={styles.block}>
           <Text style={styles.warn}>Izin lokasi ditolak.</Text>
-          <Pressable style={styles.btn} onPress={() => (canAskAgain ? getLocation() : Linking.openSettings())}>
-            <Text style={styles.btnText}>{canAskAgain ? "Minta izin lagi" : "Buka pengaturan"}</Text>
+          <Pressable
+            style={styles.btn}
+            onPress={() =>
+              canAskAgain ? getLocation() : Linking.openSettings()
+            }
+          >
+            <Text style={styles.btnText}>
+              {canAskAgain ? "Minta izin lagi" : "Buka pengaturan"}
+            </Text>
           </Pressable>
         </View>
       ) : null}
 
-      {/* Koordinat: hanya tampil kalau location tidak null */}
       {location ? (
         <View style={styles.coords}>
           <Row label="Latitude" value={location.coords.latitude.toFixed(5)} />
           <Row label="Longitude" value={location.coords.longitude.toFixed(5)} />
-          <Row label="Akurasi" value={location.coords.accuracy != null ? `±${Math.round(location.coords.accuracy)} m` : "-"} />
+          <Row
+            label="Akurasi"
+            value={
+              location.coords.accuracy != null
+                ? `±${Math.round(location.coords.accuracy)} m`
+                : "-"
+            }
+          />
         </View>
       ) : null}
 
@@ -101,7 +123,13 @@ export function StudySpotCard({ city, onSaved }: Props) {
 
       {!denied ? (
         <Pressable style={styles.btn} onPress={getLocation} disabled={loading}>
-          {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>{location ? "Perbarui lokasi" : "Deteksi lokasi saya"}</Text>}
+          {loading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.btnText}>
+              {location ? "Perbarui lokasi" : "Deteksi lokasi saya"}
+            </Text>
+          )}
         </Pressable>
       ) : null}
     </View>
