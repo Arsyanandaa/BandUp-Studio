@@ -1,58 +1,87 @@
-import React, { createContext, useContext, useState, ReactNode } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import React, { createContext, ReactNode, useContext, useEffect, useState } from "react";
 
-export type UserContextType = {
+const STORAGE_KEY = "bandup.onboarding";
+
+// Data yang disimpan di HP (dipakai guest maupun user)
+type OnboardingData = {
   name: string;
+  targetBand: string;
+  dailyGoal: string | null;
+  starter: string | null;
+  restDays: string[];
+  onboardingDone: boolean;
+};
+
+const EMPTY_DATA: OnboardingData = {
+  name: "",
+  targetBand: "",
+  dailyGoal: null,
+  starter: null,
+  restDays: [],
+  onboardingDone: false,
+};
+
+export type UserContextType = OnboardingData & {
+  ready: boolean; // true kalau data dari HP sudah selesai dibaca
   setName: (name: string) => void;
   userName: string;
   setUserName: (name: string) => void;
-  targetBand?: string;
-  setTargetBand?: (band: string) => void;
-  dailyGoal?: string | null;
-  setDailyGoal?: (goal: string | null) => void;
-  starter?: string | null;
-  setStarter?: (starter: string | null) => void;
-  restDays?: string[];
-  setRestDays?: (days: string[]) => void;
-  resetUserData?: () => void;
+  setTargetBand: (band: string) => void;
+  setDailyGoal: (goal: string | null) => void;
+  setStarter: (starter: string | null) => void;
+  setRestDays: (days: string[]) => void;
+  completeOnboarding: () => void;
+  resetUserData: () => void;
+  // Tujuan setelah onboarding (tidak disimpan): "register" kalau datang dari tombol Daftar
+  nextAfterOnboarding: "register" | null;
+  setNextAfterOnboarding: (next: "register" | null) => void;
 };
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export const UserProvider = ({ children }: { children: ReactNode }) => {
-  const [name, setNameState] = useState<string>("");
-  const [targetBand, setTargetBand] = useState<string>("");
-  const [dailyGoal, setDailyGoal] = useState<string | null>(null);
-  const [starter, setStarter] = useState<string | null>(null);
-  const [restDays, setRestDays] = useState<string[]>([]);
+  const [data, setData] = useState<OnboardingData>(EMPTY_DATA);
+  const [ready, setReady] = useState(false);
+  const [nextAfterOnboarding, setNextAfterOnboarding] = useState<"register" | null>(null);
 
-  const setName = (newName: string) => {
-    setNameState(newName);
-  };
+  // Baca sekali waktu app dibuka
+  useEffect(() => {
+    AsyncStorage.getItem(STORAGE_KEY)
+      .then((raw) => {
+        if (raw) setData({ ...EMPTY_DATA, ...JSON.parse(raw) });
+      })
+      .catch((e) => console.warn("Gagal baca data onboarding", e))
+      .finally(() => setReady(true));
+  }, []);
 
-  const resetUserData = () => {
-    setNameState("");
-    setTargetBand("");
-    setDailyGoal(null);
-    setStarter(null);
-    setRestDays([]);
-  };
+  // Simpan tiap ada perubahan (setelah data lama selesai dibaca, biar tidak ketimpa)
+  useEffect(() => {
+    if (!ready) return;
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data)).catch((e) =>
+      console.warn("Gagal simpan data onboarding", e),
+    );
+  }, [data, ready]);
+
+  const update = (patch: Partial<OnboardingData>) => setData((prev) => ({ ...prev, ...patch }));
+  const setName = (name: string) => update({ name });
 
   return (
     <UserContext.Provider
       value={{
-        name,
+        ...data,
+        ready,
         setName,
-        userName: name,
+        userName: data.name,
         setUserName: setName,
-        targetBand,
-        setTargetBand,
-        dailyGoal,
-        setDailyGoal,
-        starter,
-        setStarter,
-        restDays,
-        setRestDays,
-        resetUserData,
+        setTargetBand: (targetBand) => update({ targetBand }),
+        setDailyGoal: (dailyGoal) => update({ dailyGoal }),
+        setStarter: (starter) => update({ starter }),
+        setRestDays: (restDays) => update({ restDays }),
+        completeOnboarding: () => update({ onboardingDone: true }),
+        resetUserData: () => setData(EMPTY_DATA),
+        nextAfterOnboarding,
+        setNextAfterOnboarding,
       }}
     >
       {children}
@@ -67,4 +96,3 @@ export const useUser = (): UserContextType => {
   }
   return context;
 };
-

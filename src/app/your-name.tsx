@@ -12,18 +12,21 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import StepProgress from "../components/StepProgress";
+import { STARTERS } from "../constants/starters";
 import { useUser } from "../context/user-context";
 import { onboardingStyles } from "../styles/onboarding";
 
 const YourNameScreen = () => {
-  const { name: savedName, setName } = useUser();
+  const { name: savedName, setName, starter } = useUser();
+  const mascot = STARTERS.find((item) => item.id === starter) ?? STARTERS[0];
   const [name, setNameInput] = useState(savedName || "");
 
   const handleBack = () => {
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace("/rest-day" as any);
+      router.replace("/choose-starter");
     }
   };
 
@@ -31,14 +34,8 @@ const YourNameScreen = () => {
     const trimmedName = name.trim();
     if (!trimmedName) return;
 
-    // Simpan nama ke context secara sinkron untuk page selanjutnya
     setName(trimmedName);
-
-    // Navigasi ke page ready (juga menyertakan route params sebagai opsi sinkron ganda)
-    router.push({
-      pathname: "/ready" as any,
-      params: { name: trimmedName },
-    });
+    router.push("/choose-band");
   };
 
   const isButtonEnabled = name.trim().length > 0;
@@ -55,6 +52,8 @@ const YourNameScreen = () => {
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
           <View style={styles.contentContainer}>
+            <StepProgress step={2} />
+
             {/* Back Button */}
             <TouchableOpacity
               style={styles.backButton}
@@ -72,12 +71,12 @@ const YourNameScreen = () => {
               {/* Mascot + Question Row */}
               <View style={styles.promptRow}>
                 <Image
-                  source={require("../../assets/images/owl-scholar.png")}
+                  source={mascot.image}
                   style={styles.owlImage}
                   resizeMode="contain"
                 />
                 <Text style={styles.promptText}>
-                  Apa panggilan untuk Anda?
+                  Gw panggil lu apa?
                 </Text>
               </View>
 
@@ -110,7 +109,7 @@ const YourNameScreen = () => {
                 activeOpacity={0.8}
               >
                 <Text style={onboardingStyles.nextButtonText}>
-                  Selanjutnya
+                  Lanjut
                 </Text>
               </TouchableOpacity>
             </View>

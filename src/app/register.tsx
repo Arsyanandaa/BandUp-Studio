@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { resetTo } from "../lib/navigation";
 import AuthInput from "../components/AuthInput";
 import { supabase } from "../lib/supabase";
 import { authColors, authStyles as s } from "../styles/auth";
@@ -87,13 +88,17 @@ export default function RegisterScreen() {
           disabled={loading}
           activeOpacity={0.8}
         >
-          <Text style={s.buttonText}>{loading ? "LOADING..." : "SIGN UP"}</Text>
+          <Text style={s.buttonText}>{loading ? "LOADING..." : "DAFTAR"}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={s.switchRow} onPress={() => resetTo("/(tabs)/home")}>
+          <Text style={s.switchLink}>NANTI AJA</Text>
         </TouchableOpacity>
 
         <View style={s.switchRow}>
           <Text style={s.switchText}>SUDAH PUNYA AKUN? </Text>
           <TouchableOpacity onPress={() => router.replace("/login")}>
-            <Text style={s.switchLink}>LOG IN</Text>
+            <Text style={s.switchLink}>LOGIN</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

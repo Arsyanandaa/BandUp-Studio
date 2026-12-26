@@ -211,7 +211,15 @@ export default function Afsar() {
     }
   };
 
+  // Foto dan banner butuh akun
+  const askToRegister = () =>
+    Alert.alert("Butuh akun", "Daftar dulu biar bisa pasang foto dan banner.", [
+      { text: "Nanti aja", style: "cancel" },
+      { text: "Login / Daftar", onPress: () => router.push("/login") },
+    ]);
+
   const onAvatarPress = () => {
+    if (!session) return askToRegister();
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     Alert.alert("Foto profil", "Mau ambil foto dari mana?", [
       { text: "Ambil foto (kamera)", onPress: () => router.push("/camera") },
@@ -263,6 +271,7 @@ export default function Afsar() {
   };
 
   const onBannerPress = () => {
+    if (!session) return askToRegister();
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     Alert.alert("Ubah banner", "Pilih gambar atau video (maks 20 MB).", [
       { text: "Pilih dari file", onPress: pickBanner },
@@ -281,7 +290,9 @@ export default function Afsar() {
     { label: "Edit Profile", icon: "pencil", onPress: () => comingSoon("Edit profile") },
     { label: "Badges", icon: "ribbon-outline", onPress: () => comingSoon("Halaman badges") },
     { label: "Notes", icon: "document-text-outline", onPress: () => router.push("/notes") },
-    { label: "Logout", icon: "log-out-outline", onPress: confirmLogout, danger: true },
+    session
+      ? { label: "Logout", icon: "log-out-outline" as const, onPress: confirmLogout, danger: true }
+      : { label: "Login / Daftar", icon: "log-in-outline" as const, onPress: () => router.push("/login"), danger: false },
   ] as const;
 
   if (loading) {

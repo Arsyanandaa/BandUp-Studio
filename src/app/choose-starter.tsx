@@ -1,9 +1,7 @@
 import { router } from "expo-router";
-import { useState } from "react";
 import {
   Image,
   ImageBackground,
-  ImageSourcePropType,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,37 +9,10 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import StepProgress from "../components/StepProgress";
+import { STARTERS } from "../constants/starters";
+import { useUser } from "../context/user-context";
 import { onboardingStyles } from "../styles/onboarding";
-
-// Type untuk satu karakter starter
-type Starter = {
-  id: string;
-  title: string;
-  subtitle: string;
-  image: ImageSourcePropType;
-};
-
-// Array of objects, ditaruh di luar komponen supaya tidak dibuat ulang tiap render
-const STARTERS: Starter[] = [
-  {
-    id: "owl",
-    title: "Owl Scholar",
-    subtitle: "+10% XP in Reading",
-    image: require("../../assets/images/owl-scholar.png"),
-  },
-  {
-    id: "cat",
-    title: "Ninja Cat",
-    subtitle: "+15s Speaking Timer",
-    image: require("../../assets/images/ninja-cat.png"),
-  },
-  {
-    id: "fox",
-    title: "Robo Fox",
-    subtitle: "1 Extra Life per day",
-    image: require("../../assets/images/robo-fox.png"),
-  },
-];
 
 // Fungsi custom: cek apakah starter ini yang sedang dipilih
 const isStarterSelected = (
@@ -50,19 +21,19 @@ const isStarterSelected = (
 ): boolean => selectedId === starterId;
 
 const ChooseStarterScreen = () => {
-  const [selectedStarter, setSelectedStarter] = useState<string | null>(null);
+  const { starter: selectedStarter, setStarter: setSelectedStarter } = useUser();
 
   const handleBack = () => {
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace("/daily-goal");
+      router.replace("/");
     }
   };
 
   const handleNext = () => {
     if (!selectedStarter) return;
-    router.push("/rest-day");
+    router.push("/your-name");
   };
 
   return (
@@ -77,6 +48,8 @@ const ChooseStarterScreen = () => {
           bounces={false}
           showsVerticalScrollIndicator={false}
         >
+          <StepProgress step={1} />
+
           <TouchableOpacity style={styles.backButton} onPress={handleBack}>
             <View style={styles.arrowContainer}>
               <View style={styles.arrowShaft} />
@@ -86,10 +59,10 @@ const ChooseStarterScreen = () => {
 
           <View style={onboardingStyles.headerContainer}>
             <Text style={[onboardingStyles.screenTitle, styles.title]}>
-              Choose your{"\n"}Starter
+              Mau ditemenin{"\n"}siapa?
             </Text>
             <Text style={[onboardingStyles.screenSubtitle, styles.subtitle]}>
-              Set your goal, you can change it later.
+              Pilih maskotmu, bisa diganti nanti.
             </Text>
           </View>
 
@@ -129,7 +102,7 @@ const ChooseStarterScreen = () => {
                 { opacity: selectedStarter === null ? 0.5 : 1 },
               ]}
             >
-              <Text style={onboardingStyles.nextButtonText}>Next</Text>
+              <Text style={onboardingStyles.nextButtonText}>Lanjut</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>

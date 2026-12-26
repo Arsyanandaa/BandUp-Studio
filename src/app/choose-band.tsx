@@ -1,9 +1,10 @@
 import { onboardingstyles } from "@/styles/onboarding-band";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
 import { ImageBackground, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import StepProgress from "../components/StepProgress";
+import { useUser } from "../context/user-context";
 import PrimaryButton from "../components/PrimaryButton";
 
 type BandOption = {
@@ -19,7 +20,7 @@ const bandOptions: BandOption[] = [
 ];
 
 const ChooseBandScreen = () => {
-  const [selectedBand, setSelectedBand] = useState("");
+  const { targetBand: selectedBand, setTargetBand: setSelectedBand } = useUser();
   const insets = useSafeAreaInsets();
 
   const handleSelectBand = (id: string) => {
@@ -34,19 +35,19 @@ const ChooseBandScreen = () => {
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace("/");
+      router.replace("/your-name");
     }
   };
 
-  useEffect(() => {
-    console.log("Di Pilih : ", selectedBand);
-  }, [selectedBand]);
-
   return (
     <ImageBackground source={require("../../assets/images/bg-night.jpg")} resizeMode="cover" style={onboardingstyles.Background}>
+      <View style={{ position: "absolute", top: insets.top + 20, left: 24, right: 24 }}>
+        <StepProgress step={3} />
+      </View>
+
       <View style={onboardingstyles.header}>
-        <Text style={onboardingstyles.heading}>Pilih target Band mu</Text>
-        <Text style={onboardingstyles.subtitle}>Tentukan tujuanmu, kita bisa merubahnya nanti.</Text>
+        <Text style={onboardingstyles.heading}>Target IELTS lu berapa?</Text>
+        <Text style={onboardingstyles.subtitle}>Tentukan tujuanmu, bisa diubah nanti.</Text>
       </View>
 
       <View style={onboardingstyles.bandGrid}>
@@ -60,13 +61,12 @@ const ChooseBandScreen = () => {
           );
         })}
       </View>
-      <Text style={onboardingstyles.subtitle}>pilihan : {selectedBand}</Text>
 
       <View style={{ marginTop: "auto", marginBottom: 4 }}>
-        <PrimaryButton title="Selanjutnya" onPress={handleNext} />
+        <PrimaryButton title="Lanjut" onPress={handleNext} disabled={!selectedBand} />
       </View>
 
-      <Pressable style={[onboardingstyles.backButton, { marginTop: insets.top + 8 }]} onPress={handleBack} hitSlop={12}>
+      <Pressable style={[onboardingstyles.backButton, { marginTop: insets.top + 36 }]} onPress={handleBack} hitSlop={12}>
         <Ionicons name="chevron-back" size={28} color="#FFFFFF" />
       </Pressable>
     </ImageBackground>

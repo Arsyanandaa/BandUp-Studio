@@ -4,6 +4,7 @@ import ProgressCard from "@/components/home/ProgressCard";
 import StreakBadge from "@/components/home/StreakBadge";
 import WeeklyStreak, { DayStatus, WeekDay } from "@/components/home/WeeklyStreak";
 import { homeAssets } from "@/constants/homeAssets";
+import { useAuth } from "@/context/auth-context";
 import { useUser } from "@/context/user-context";
 import { homeStyles as s } from "@/styles/home";
 import { router } from "expo-router";
@@ -59,6 +60,7 @@ const ACTIVITIES: Activity[] = [
 
 export default function Home() {
   const { name } = useUser();
+  const { session } = useAuth();
   const [signingOut, setSigningOut] = useState(false); // BARU
   const today = new Date();
   const completed = new Set(COMPLETED_OFFSETS.map((n) => dateKey(addDays(today, -n))));
@@ -103,7 +105,7 @@ export default function Home() {
 
         {/* BARU: tombol keluar */}
         <TouchableOpacity
-          onPress={handleSignOut}
+          onPress={session ? handleSignOut : () => router.push("/login")}
           disabled={signingOut}
           style={{
             marginTop: 24,
@@ -113,7 +115,7 @@ export default function Home() {
             backgroundColor: signingOut ? "#D3C6F2" : "#9B7EDE",
           }}
         >
-          <Text style={{ color: "white", textAlign: "center", fontWeight: "600" }}>{signingOut ? "Loading..." : "Keluar"}</Text>
+          <Text style={{ color: "white", textAlign: "center", fontWeight: "600" }}>{!session ? "Login / Daftar" : signingOut ? "Loading..." : "Keluar"}</Text>
         </TouchableOpacity>
         {/* BARU: tombol ke notes */}
         <TouchableOpacity

@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -12,18 +12,17 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useUser } from "../context/user-context";
+import { resetTo } from "../lib/navigation";
 import { onboardingStyles } from "../styles/onboarding";
 
 const TREE_IMAGE = require("../../assets/images/tree.png");
 
 const ReadyScreen = () => {
-  const { name: contextName } = useUser();
-  const params = useLocalSearchParams<{ name?: string }>();
+  const { name, nextAfterOnboarding, setNextAfterOnboarding } = useUser();
   const [dots, setDots] = useState(".........");
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // Nama tersinkron dari context atau route params
-  const displayName = contextName || params.name || "Zoe";
+  const displayName = name || "Zoe";
 
   // Animasi progress bar loading
   const progressAnim = useRef(new Animated.Value(0)).current;
@@ -61,8 +60,12 @@ const ReadyScreen = () => {
   });
 
   const handleFinish = () => {
-    // Lanjut ke tabs (home)
-    router.replace("/(tabs)/home" as any);
+    if (nextAfterOnboarding === "register") {
+      setNextAfterOnboarding(null);
+      router.push("/register");
+    } else {
+      resetTo("/(tabs)/home");
+    }
   };
 
   return (
@@ -75,9 +78,9 @@ const ReadyScreen = () => {
         <View style={styles.container}>
           {/* Header Section */}
           <View style={styles.headerContainer}>
-            <Text style={styles.title}>Ready, {displayName}?</Text>
+            <Text style={styles.title}>Siap, {displayName}?</Text>
             <Text style={styles.subtitle}>
-              Your Journey{"\n"}Begins now!
+              Petualanganmu{"\n"}dimulai sekarang!
             </Text>
           </View>
 
@@ -102,7 +105,7 @@ const ReadyScreen = () => {
                   activeOpacity={0.8}
                 >
                   <Text style={onboardingStyles.nextButtonText}>
-                    Selanjutnya
+                    Lanjut
                   </Text>
                 </TouchableOpacity>
               </Animated.View>
@@ -114,7 +117,7 @@ const ReadyScreen = () => {
                   />
                 </View>
                 <Text style={styles.loadingText}>
-                  Loading Your Adventure{dots}
+                  Menyiapkan petualangan{dots}
                 </Text>
               </View>
             )}

@@ -8,40 +8,40 @@ import { useColorScheme } from "react-native";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { AuthProvider, useAuth } from "@/context/auth-context";
-import { UserProvider } from "@/context/user-context";
+import { UserProvider, useUser } from "@/context/user-context";
+import { resetTo } from "@/lib/navigation";
 
 SplashScreen.preventAutoHideAsync();
 
+// Guest boleh pakai app. Yang dijaga cuma: kalau sudah login, jangan diam di halaman login/register.
 function AuthGate() {
   const { session, loading } = useAuth();
+  const { ready, onboardingDone, completeOnboarding } = useUser();
   const segments = useSegments();
   const navState = useRootNavigationState();
 
   useEffect(() => {
-    if (!navState?.key) return;
-    if (loading) return;
+    if (!navState?.key || loading || !ready || !session) return;
+
+    // Akun yang login dianggap sudah onboarding, jadi setelah logout balik ke Home (guest)
+    if (!onboardingDone) completeOnboarding();
 
     const first = (segments as string[])[0];
-    const isPublicPage = first === undefined || first === "login" || first === "register";
-
-    if (!session && !isPublicPage) {
-      router.replace("/login");
-    } else if (session && isPublicPage) {
-      router.replace("/choose-band");
-    }
-  }, [session, loading, segments, navState?.key]);
+    if (first === "login" || first === "register") resetTo("/(tabs)/home");
+  }, [session, loading, ready, onboardingDone, completeOnboarding, segments, navState?.key]);
 
   return null;
 }
 
 function NotificationRouter() {
   const { session, loading } = useAuth();
+  const { ready, onboardingDone } = useUser();
   const segments = useSegments();
   const response = Notifications.useLastNotificationResponse();
   const handled = useRef("");
 
   useEffect(() => {
-    if (!response || loading || !session) return;
+    if (!response || loading || !ready || (!session && !onboardingDone)) return;
     const first = (segments as string[])[0];
     if (first === undefined || first === "login" || first === "register") return;
 
@@ -55,7 +55,7 @@ function NotificationRouter() {
       pathname: (content.data?.screen || "/notification-detail") as any,
       params: { title: content.title ?? "", body: content.body ?? "" },
     });
-  }, [response, loading, session, segments]);
+  }, [response, loading, ready, onboardingDone, session, segments]);
 
   return null;
 }
