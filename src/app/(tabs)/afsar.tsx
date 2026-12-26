@@ -278,6 +278,7 @@ export default function Afsar() {
     ]);
 
   const menu = [
+    { label: "Panel Admin", icon: "shield-checkmark-outline", onPress: () => router.push("/admin" as any) },
     { label: "Edit Profile", icon: "pencil", onPress: () => comingSoon("Edit profile") },
     { label: "Badges", icon: "ribbon-outline", onPress: () => comingSoon("Halaman badges") },
     { label: "Notes", icon: "document-text-outline", onPress: () => router.push("/notes") },

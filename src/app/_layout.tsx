@@ -5,6 +5,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router, useRootNavigatio
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useRef } from "react";
 import { useColorScheme } from "react-native";
+import { Platform } from "react-native";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { AuthProvider, useAuth } from "@/context/auth-context";
@@ -37,7 +38,8 @@ function AuthGate() {
 function NotificationRouter() {
   const { session, loading } = useAuth();
   const segments = useSegments();
-  const response = Notifications.useLastNotificationResponse();
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const response = Platform.OS === "web" ? null : Notifications.useLastNotificationResponse();
   const handled = useRef("");
 
   useEffect(() => {
@@ -47,7 +49,7 @@ function NotificationRouter() {
 
     const { identifier, content } = response.notification.request;
     const key = `${identifier}-${response.notification.date}`;
-    if (handled.current === key) return;
+    if (Platform.OS !== "web") Notifications.clearLastNotificationResponse();
     handled.current = key;
     Notifications.clearLastNotificationResponse();
 
@@ -89,6 +91,7 @@ export default function RootLayout() {
             <Stack.Screen name="streak" options={{ animation: "fade" }} />
             <Stack.Screen name="reading" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="listening" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="admin" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="camera" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
           </Stack>
         </ThemeProvider>
