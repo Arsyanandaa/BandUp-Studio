@@ -1,5 +1,6 @@
 import { useAuth } from "@/context/auth-context";
 import { STORAGE_KEYS } from "@/lib/storage";
+import { NOTE_KEY } from "@/lib/today-note";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, ReactNode, useContext, useEffect, useState } from "react";
 
@@ -103,7 +104,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         // Hapus data akun, tapi onboarding tidak diulang
         clearAccountData: () => {
           setData({ ...EMPTY_DATA, onboardingDone: true });
-          void AsyncStorage.removeItem(STORAGE_KEYS.guestProgress);
+          void AsyncStorage.multiRemove([STORAGE_KEYS.guestProgress, NOTE_KEY]);
         },
         nextAfterOnboarding,
         setNextAfterOnboarding,

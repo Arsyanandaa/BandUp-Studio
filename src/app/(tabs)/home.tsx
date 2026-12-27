@@ -1,5 +1,6 @@
 import ActivityCard, { Activity } from "@/components/home/ActivityCard";
 import HomeActionButton from "@/components/home/HomeActionButton";
+import MascotTour from "@/components/MascotTour";
 import HomeHeader from "@/components/home/HomeHeader";
 import ProgressCard from "@/components/home/ProgressCard";
 import StreakBadge from "@/components/home/StreakBadge";
@@ -130,6 +131,8 @@ export default function Home() {
           contentContainerStyle={s.activityList}
         />
       </ScrollView>
+
+      <MascotTour />
 
       {user?.role === "admin" && (
         <View style={[styles.topActions, { top: insets.top + 10 }]}>

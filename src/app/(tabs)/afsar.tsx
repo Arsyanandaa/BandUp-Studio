@@ -1,5 +1,8 @@
 import { DocumentsCard } from "@/components/documents-card";
 import { StudySpotCard } from "@/components/study-spot-card";
+import TodayNote from "@/components/TodayNote";
+import { TOUR_KEY } from "@/lib/tour";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "@/context/auth-context";
 import { useUser } from "@/context/user-context";
 import { useProfile } from "@/hooks/use-profile";
@@ -59,9 +62,6 @@ const STARS = Array.from({ length: 22 }, (_, i) => ({
   size: 2 + (i % 3),
   delay: (i * 170) % 1800,
 }));
-
-const comingSoon = (what: string) =>
-  Alert.alert("Segera hadir", `${what} lagi dikerjain di step berikutnya.`);
 
 function Star({ x, y, size, delay }: (typeof STARS)[number]) {
   const o = useSharedValue(0.15);
@@ -341,7 +341,18 @@ export default function Afsar() {
       },
     ]);
 
+  // Hapus penanda, tur muncul lagi begitu Home dibuka
+  const replayTour = async () => {
+    await AsyncStorage.removeItem(TOUR_KEY);
+    router.navigate("/(tabs)/home");
+  };
+
   const menu = [
+    {
+      label: "Lihat tur",
+      icon: "help-circle-outline",
+      onPress: () => void replayTour(),
+    },
     {
       label: "Edit Profile",
       icon: "pencil",
@@ -476,13 +487,7 @@ export default function Afsar() {
           </View>
 
           <Animated.View entering={FadeInDown.delay(300).springify()}>
-            <PressableScale
-              onPress={() => comingSoon("Status 'Today I learned'")}
-              style={styles.bubble}
-            >
-              <Ionicons name="add-circle" size={18} color={ui.muted} />
-              <Text style={styles.bubbleText}>Today I learned...</Text>
-            </PressableScale>
+            <TodayNote />
           </Animated.View>
         </View>
 
@@ -692,21 +697,6 @@ const styles = StyleSheet.create({
     borderWidth: 4,
     borderColor: colors.background,
   },
-  bubble: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: ui.card,
-    borderWidth: 1,
-    borderColor: ui.cardBorder,
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    marginLeft: 10,
-    marginBottom: 18,
-  },
-  bubbleText: { color: ui.muted, fontStyle: "italic" },
-
   section: { paddingHorizontal: 20, marginTop: 14 },
   name: { color: ui.text, fontSize: 28, fontWeight: "800" },
   username: { color: ui.muted, fontSize: 15, marginTop: 2 },
