@@ -1,7 +1,6 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
-  Alert,
   Animated,
   Easing,
   Image,
@@ -12,25 +11,18 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useAuth } from "@/context/auth-context";
-import { syncGuest, updateMe } from "@/lib/api";
-import { getGuestProgress, setOnboardingDone } from "@/lib/storage";
 import { useUser } from "../context/user-context";
+import { resetTo } from "../lib/navigation";
 import { onboardingStyles } from "../styles/onboarding";
 
 const TREE_IMAGE = require("../../assets/images/tree.png");
 
 const ReadyScreen = () => {
-  const { name: contextName, targetBand, dailyGoal, starter } = useUser();
-  const { user, refreshUser } = useAuth();
-  const params = useLocalSearchParams<{ name?: string }>();
+  const { name, nextAfterOnboarding, setNextAfterOnboarding } = useUser();
   const [dots, setDots] = useState(".........");
   const [isLoaded, setIsLoaded] = useState(false);
-  const [finishing, setFinishing] = useState(false);
 
-  // Nama tersinkron dari context atau route params
-  const paramName = typeof params.name === "string" ? params.name : "";
-  const displayName = contextName || paramName || user?.name || "Zoe";
+  const displayName = name || "Zoe";
 
   // Animasi progress bar loading
   const progressAnim = useRef(new Animated.Value(0)).current;
@@ -67,43 +59,12 @@ const ReadyScreen = () => {
     outputRange: ["4%", "100%"],
   });
 
-  const handleFinish = async () => {
-    if (finishing) return;
-    setFinishing(true);
-
-    try {
-      await setOnboardingDone(true);
-
-      if (user) {
-        const band = targetBand ? Number(targetBand) : undefined;
-        const minutes = dailyGoal ? Number(dailyGoal) : undefined;
-        const profileFields = {
-          ...(starter ? { mascot: starter } : {}),
-          ...(band != null && !Number.isNaN(band) ? { target_band: band } : {}),
-          ...(minutes != null && !Number.isNaN(minutes) ? { daily_minutes: minutes } : {}),
-        };
-
-        await updateMe({ name: displayName, ...profileFields });
-
-        const guest = await getGuestProgress();
-        await syncGuest({
-          ...profileFields,
-          xp: guest.xp,
-          streak: guest.streak,
-          last_active_date: guest.last_active_date,
-          attempts: guest.attempts,
-        });
-
-        await refreshUser();
-      }
-    } catch (e: any) {
-      Alert.alert(
-        "Sinkron profil gagal",
-        e?.message ?? "Data onboarding tetap tersimpan di perangkat.",
-      );
-    } finally {
-      setFinishing(false);
-      router.replace("/(tabs)/home" as any);
+  const handleFinish = () => {
+    if (nextAfterOnboarding === "register") {
+      setNextAfterOnboarding(null);
+      router.push("/register");
+    } else {
+      resetTo("/(tabs)/home");
     }
   };
 
@@ -117,9 +78,9 @@ const ReadyScreen = () => {
         <View style={styles.container}>
           {/* Header Section */}
           <View style={styles.headerContainer}>
-            <Text style={styles.title}>Ready, {displayName}?</Text>
+            <Text style={styles.title}>Siap, {displayName}?</Text>
             <Text style={styles.subtitle}>
-              Your Journey{"\n"}Begins now!
+              Petualanganmu{"\n"}dimulai sekarang!
             </Text>
           </View>
 
@@ -140,12 +101,11 @@ const ReadyScreen = () => {
               >
                 <TouchableOpacity
                   style={[onboardingStyles.nextButton, styles.nextButton]}
-                  onPress={() => void handleFinish()}
-                  disabled={finishing}
+                  onPress={handleFinish}
                   activeOpacity={0.8}
                 >
                   <Text style={onboardingStyles.nextButtonText}>
-                    {finishing ? "Menyimpan..." : "Selanjutnya"}
+                    Lanjut
                   </Text>
                 </TouchableOpacity>
               </Animated.View>
@@ -157,7 +117,7 @@ const ReadyScreen = () => {
                   />
                 </View>
                 <Text style={styles.loadingText}>
-                  Loading Your Adventure{dots}
+                  Menyiapkan petualangan{dots}
                 </Text>
               </View>
             )}

@@ -1,8 +1,22 @@
 import { welcomeStyles as s } from "@/styles/welcome";
-import { router } from "expo-router";
+import { useAuth } from "@/context/auth-context";
+import { useUser } from "@/context/user-context";
+import { Redirect, router } from "expo-router";
 import { Image, Text, TouchableOpacity, View } from "react-native";
 
 export default function WelcomeScreen() {
+  const { session, loading } = useAuth();
+  const { ready, onboardingDone, setNextAfterOnboarding } = useUser();
+
+  // Tunggu data dibaca dulu, biar Welcome tidak kedip buat user lama
+  if (loading || !ready) return <View style={s.container} />;
+  if (session || onboardingDone) return <Redirect href="/(tabs)/home" />;
+
+  const handleStart = () => {
+    setNextAfterOnboarding(null);
+    router.push("/choose-starter");
+  };
+
   return (
     <View style={s.container}>
       <View style={s.top}>
@@ -21,20 +35,17 @@ export default function WelcomeScreen() {
       </View>
 
       <View style={s.bottom}>
-        <TouchableOpacity
-          style={s.button}
-          activeOpacity={0.8}
-          onPress={() => router.push("/register")}
-        >
-          <Text style={s.buttonText}>SIGN UP</Text>
+        <TouchableOpacity style={s.button} activeOpacity={0.8} onPress={handleStart}>
+          <Text style={s.buttonText}>MULAI</Text>
         </TouchableOpacity>
 
-        <View style={s.loginRow}>
-          <Text style={s.loginText}>SUDAH PUNYA AKUN? </Text>
-          <TouchableOpacity onPress={() => router.push("/login")}>
-            <Text style={s.loginLink}>LOG IN</Text>
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity
+          style={s.buttonOutline}
+          activeOpacity={0.8}
+          onPress={() => router.push("/login")}
+        >
+          <Text style={s.buttonOutlineText}>LOGIN</Text>
+        </TouchableOpacity>
       </View>
     </View>
   );

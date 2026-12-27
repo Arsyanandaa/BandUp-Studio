@@ -83,10 +83,8 @@ export function DocumentsCard() {
       copyToCacheDirectory: true,
     });
 
-    // 2. Bedakan hasil dibatalkan vs sukses
     if (result.canceled) return;
 
-    // 3. Baca metadata dari assets
     const file = result.assets[0];
     const { name, size, mimeType, uri } = file;
 
@@ -126,7 +124,6 @@ export function DocumentsCard() {
   };
 
   const openDoc = async (doc: Doc) => {
-    // Bucket privat: butuh signed URL yang berlaku sementara
     const { data, error } = await supabase.storage
       .from("documents")
       .createSignedUrl(doc.file_path, 60);

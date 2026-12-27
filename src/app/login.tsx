@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useUser } from "../context/user-context";
 import AuthInput from "../components/AuthInput";
 import { useAuth } from "@/context/auth-context";
 import { authColors, authStyles as s } from "../styles/auth";
@@ -39,6 +40,18 @@ export default function LoginScreen() {
       setMessage("Gagal login: " + (e?.message ?? "Coba lagi."));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const { onboardingDone, setNextAfterOnboarding } = useUser();
+
+  // Yang belum onboarding diisi dulu maskot dkk, baru ke Register
+  const handleSignUp = () => {
+    if (onboardingDone) {
+      router.replace("/register");
+    } else {
+      setNextAfterOnboarding("register");
+      router.push("/choose-starter");
     }
   };
 
@@ -95,13 +108,13 @@ export default function LoginScreen() {
           disabled={loading}
           activeOpacity={0.8}
         >
-          <Text style={s.buttonText}>{loading ? "LOADING..." : "LOG IN"}</Text>
+          <Text style={s.buttonText}>{loading ? "LOADING..." : "LOGIN"}</Text>
         </TouchableOpacity>
 
         <View style={s.switchRow}>
           <Text style={s.switchText}>BELUM PUNYA AKUN? </Text>
-          <TouchableOpacity onPress={() => router.replace("/register")}>
-            <Text style={s.switchLink}>SIGN UP</Text>
+          <TouchableOpacity onPress={handleSignUp}>
+            <Text style={s.switchLink}>DAFTAR</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

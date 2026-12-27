@@ -1,147 +1,112 @@
 import { useAuth } from "@/context/auth-context";
 import { STORAGE_KEYS } from "@/lib/storage";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import React, { createContext, ReactNode, useContext, useEffect, useState } from "react";
 
-export type UserContextType = {
+const STORAGE_KEY = "bandup.onboarding";
+
+// Data yang disimpan di HP (dipakai guest maupun user)
+type OnboardingData = {
   name: string;
+  targetBand: string;
+  dailyGoal: string | null;
+  starter: string | null;
+  restDays: string[];
+  onboardingDone: boolean;
+};
+
+const EMPTY_DATA: OnboardingData = {
+  name: "",
+  targetBand: "",
+  dailyGoal: null,
+  starter: null,
+  restDays: [],
+  onboardingDone: false,
+};
+
+export type UserContextType = OnboardingData & {
+  ready: boolean; // true kalau data dari HP sudah selesai dibaca
   setName: (name: string) => void;
   userName: string;
   setUserName: (name: string) => void;
-  targetBand?: string;
-  setTargetBand?: (band: string) => void;
-  dailyGoal?: string | null;
-  setDailyGoal?: (goal: string | null) => void;
-  starter?: string | null;
-  setStarter?: (starter: string | null) => void;
-  restDays?: string[];
-  setRestDays?: (days: string[]) => void;
-  resetUserData?: () => void;
+  setTargetBand: (band: string) => void;
+  setDailyGoal: (goal: string | null) => void;
+  setStarter: (starter: string | null) => void;
+  setRestDays: (days: string[]) => void;
+  completeOnboarding: () => void;
+  resetUserData: () => void;
+  clearAccountData: () => void; // dipakai saat logout
+  // Tujuan setelah onboarding (tidak disimpan): "register" kalau datang dari tombol Daftar
+  nextAfterOnboarding: "register" | null;
+  setNextAfterOnboarding: (next: "register" | null) => void;
 };
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export const UserProvider = ({ children }: { children: ReactNode }) => {
-  const { user } = useAuth();
-  const [name, setNameState] = useState<string>("");
-  const [targetBand, setTargetBand] = useState<string>("");
-  const [dailyGoal, setDailyGoal] = useState<string | null>(null);
-  const [starter, setStarter] = useState<string | null>(null);
-  const [restDays, setRestDays] = useState<string[]>([]);
+  const [data, setData] = useState<OnboardingData>(EMPTY_DATA);
+  const [ready, setReady] = useState(false);
+  const [nextAfterOnboarding, setNextAfterOnboarding] = useState<"register" | null>(null);
 
+  // Baca sekali waktu app dibuka
   useEffect(() => {
-    let active = true;
-
-    (async () => {
-      const [savedName, savedTarget, savedGoal, savedStarter, savedRest] = await Promise.all([
-        AsyncStorage.getItem(STORAGE_KEYS.name),
-        AsyncStorage.getItem(STORAGE_KEYS.targetBand),
-        AsyncStorage.getItem(STORAGE_KEYS.dailyGoal),
-        AsyncStorage.getItem(STORAGE_KEYS.starter),
-        AsyncStorage.getItem(STORAGE_KEYS.restDays),
-      ]);
-      if (!active) return;
-
-      if (savedName) setNameState(savedName);
-      if (savedTarget) setTargetBand(savedTarget);
-      if (savedGoal) setDailyGoal(savedGoal);
-      if (savedStarter) setStarter(savedStarter);
-      if (savedRest) {
-        try {
-          const parsed = JSON.parse(savedRest);
-          if (Array.isArray(parsed)) setRestDays(parsed as string[]);
-        } catch {
-          // abaikan data lokal rusak
-        }
-      }
-    })();
-
-    return () => {
-      active = false;
-    };
+    AsyncStorage.getItem(STORAGE_KEY)
+      .then((raw) => {
+        if (!raw) return;
+        const saved = { ...EMPTY_DATA, ...JSON.parse(raw) };
+        // Data versi lama menyimpan menit sebagai "goal-10"
+        if (saved.dailyGoal) saved.dailyGoal = saved.dailyGoal.replace("goal-", "");
+        setData(saved);
+      })
+      .catch((e) => console.warn("Gagal baca data onboarding", e))
+      .finally(() => setReady(true));
   }, []);
 
+  // Simpan tiap ada perubahan (setelah data lama selesai dibaca, biar tidak ketimpa)
   useEffect(() => {
-    if (!user) return;
+    if (!ready) return;
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data)).catch((e) =>
+      console.warn("Gagal simpan data onboarding", e),
+    );
+  }, [data, ready]);
 
-    if (user.name) {
-      setNameState(user.name);
-      void AsyncStorage.setItem(STORAGE_KEYS.name, user.name);
-    }
-    if (user.target_band != null) {
-      const value = String(user.target_band);
-      setTargetBand(value);
-      void AsyncStorage.setItem(STORAGE_KEYS.targetBand, value);
-    }
-    if (user.daily_minutes != null) {
-      const value = String(user.daily_minutes);
-      setDailyGoal(value);
-      void AsyncStorage.setItem(STORAGE_KEYS.dailyGoal, value);
-    }
-    if (user.mascot) {
-      setStarter(user.mascot);
-      void AsyncStorage.setItem(STORAGE_KEYS.starter, user.mascot);
-    }
-  }, [user]);
+  // Login: data dari akun menimpa data di HP (yang kosong di server dibiarkan)
+  const { user } = useAuth();
+  useEffect(() => {
+    if (!ready || !user) return;
+    setData((prev) => ({
+      ...prev,
+      name: user.name || prev.name,
+      starter: user.mascot || prev.starter,
+      targetBand: user.target_band != null ? Number(user.target_band).toFixed(1) : prev.targetBand,
+      dailyGoal: user.daily_minutes != null ? String(user.daily_minutes) : prev.dailyGoal,
+    }));
+  }, [user, ready]);
 
-  const setName = (newName: string) => {
-    setNameState(newName);
-    void AsyncStorage.setItem(STORAGE_KEYS.name, newName);
-  };
-
-  const setTargetBandValue = (band: string) => {
-    setTargetBand(band);
-    void AsyncStorage.setItem(STORAGE_KEYS.targetBand, band);
-  };
-
-  const setDailyGoalValue = (goal: string | null) => {
-    setDailyGoal(goal);
-    if (goal === null) void AsyncStorage.removeItem(STORAGE_KEYS.dailyGoal);
-    else void AsyncStorage.setItem(STORAGE_KEYS.dailyGoal, goal);
-  };
-
-  const setStarterValue = (nextStarter: string | null) => {
-    setStarter(nextStarter);
-    if (nextStarter === null) void AsyncStorage.removeItem(STORAGE_KEYS.starter);
-    else void AsyncStorage.setItem(STORAGE_KEYS.starter, nextStarter);
-  };
-
-  const setRestDaysValue = (days: string[]) => {
-    setRestDays(days);
-    void AsyncStorage.setItem(STORAGE_KEYS.restDays, JSON.stringify(days));
-  };
-
-  const resetUserData = () => {
-    setNameState("");
-    setTargetBand("");
-    setDailyGoal(null);
-    setStarter(null);
-    setRestDays([]);
-    void AsyncStorage.multiRemove([
-      STORAGE_KEYS.name,
-      STORAGE_KEYS.targetBand,
-      STORAGE_KEYS.dailyGoal,
-      STORAGE_KEYS.starter,
-      STORAGE_KEYS.restDays,
-    ]);
-  };
+  const update = (patch: Partial<OnboardingData>) => setData((prev) => ({ ...prev, ...patch }));
+  const setName = (name: string) => update({ name });
 
   return (
     <UserContext.Provider
       value={{
-        name,
+        ...data,
+        ready,
         setName,
-        userName: name,
+        userName: data.name,
         setUserName: setName,
-        targetBand,
-        setTargetBand: setTargetBandValue,
-        dailyGoal,
-        setDailyGoal: setDailyGoalValue,
-        starter,
-        setStarter: setStarterValue,
-        restDays,
-        setRestDays: setRestDaysValue,
-        resetUserData,
+        setTargetBand: (targetBand) => update({ targetBand }),
+        setDailyGoal: (dailyGoal) => update({ dailyGoal }),
+        setStarter: (starter) => update({ starter }),
+        setRestDays: (restDays) => update({ restDays }),
+        completeOnboarding: () => update({ onboardingDone: true }),
+        resetUserData: () => setData(EMPTY_DATA),
+        // Hapus data akun, tapi onboarding tidak diulang
+        clearAccountData: () => {
+          setData({ ...EMPTY_DATA, onboardingDone: true });
+          void AsyncStorage.removeItem(STORAGE_KEYS.guestProgress);
+        },
+        nextAfterOnboarding,
+        setNextAfterOnboarding,
       }}
     >
       {children}

@@ -4,7 +4,7 @@ import { Button, View } from "react-native";
 export default function Meditate() {
   const activate = () => {
     activateKeepAwake();
-    alert("Activated!");
+    alert("Activated!")
   };
 
   const deactivate = () => {
@@ -19,5 +19,3 @@ export default function Meditate() {
     </View>
   );
 }
-
-

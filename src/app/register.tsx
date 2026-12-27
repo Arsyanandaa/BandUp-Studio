@@ -7,13 +7,21 @@ import {
   Text,
   TouchableOpacity,
   View,
+  Alert,
 } from "react-native";
+import { resetTo } from "../lib/navigation";
 import AuthInput from "../components/AuthInput";
 import { useAuth } from "@/context/auth-context";
+import { useUser } from "../context/user-context";
+import { syncGuest } from "@/lib/api";
+import { getGuestProgress, STORAGE_KEYS } from "@/lib/storage";
+import { toProfileFields } from "@/lib/profile-fields";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { authColors, authStyles as s } from "../styles/auth";
 
 export default function RegisterScreen() {
-  const { register } = useAuth();
+  const { register, updateUser } = useAuth();
+  const { starter, targetBand, dailyGoal } = useUser();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -35,6 +43,7 @@ export default function RegisterScreen() {
     setMessage("");
     try {
       await register(trimmedName, trimmedEmail, password);
+      await syncGuestData();
       setIsError(false);
       setMessage("Berhasil! Akun berhasil dibuat.");
     } catch (e: any) {
@@ -42,6 +51,18 @@ export default function RegisterScreen() {
       setMessage("Gagal daftar: " + (e?.message ?? "Coba lagi."));
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Pilihan onboarding dan progres latihan guest ikut pindah ke akun baru
+  const syncGuestData = async () => {
+    try {
+      const guest = await getGuestProgress();
+      const result = await syncGuest({ ...toProfileFields({ starter, targetBand, dailyGoal }), ...guest });
+      updateUser(result.user);
+      await AsyncStorage.removeItem(STORAGE_KEYS.guestProgress);
+    } catch (e: any) {
+      Alert.alert("Akun jadi, tapi data guest belum tersinkron", e?.message ?? "Coba lagi nanti.");
     }
   };
 
@@ -105,13 +126,17 @@ export default function RegisterScreen() {
           disabled={loading}
           activeOpacity={0.8}
         >
-          <Text style={s.buttonText}>{loading ? "LOADING..." : "SIGN UP"}</Text>
+          <Text style={s.buttonText}>{loading ? "LOADING..." : "DAFTAR"}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={s.switchRow} onPress={() => resetTo("/(tabs)/home")}>
+          <Text style={s.switchLink}>NANTI AJA</Text>
         </TouchableOpacity>
 
         <View style={s.switchRow}>
           <Text style={s.switchText}>SUDAH PUNYA AKUN? </Text>
           <TouchableOpacity onPress={() => router.replace("/login")}>
-            <Text style={s.switchLink}>LOG IN</Text>
+            <Text style={s.switchLink}>LOGIN</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

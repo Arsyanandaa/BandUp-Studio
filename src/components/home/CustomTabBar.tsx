@@ -1,3 +1,4 @@
+import { colors, homeStyles as s } from "@/styles/home";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { ComponentProps, useEffect, useRef, useState } from "react";
@@ -9,10 +10,11 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { colors, homeStyles as s } from "@/styles/home";
 import { tap } from "./animations";
 
-type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
+type TabBarProps = Parameters<
+  NonNullable<ComponentProps<typeof Tabs>["tabBar"]>
+>[0];
 type IconName = keyof typeof Ionicons.glyphMap;
 
 const TABS: Record<string, { label: string; icon: IconName }> = {
@@ -20,7 +22,7 @@ const TABS: Record<string, { label: string; icon: IconName }> = {
   sleep: { label: "Sleep", icon: "moon" },
   meditate: { label: "Meditate", icon: "leaf" },
   music: { label: "Music", icon: "musical-notes" },
-  afsar: { label: "Afsar", icon: "person" },
+  afsar: { label: "Profil", icon: "person" },
 };
 
 function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
@@ -28,20 +30,33 @@ function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
 
   useEffect(() => {
     if (focused) {
-      scale.value = withSequence(withTiming(0.7, { duration: 90 }), withSpring(1, { damping: 5, stiffness: 220 }));
+      scale.value = withSequence(
+        withTiming(0.7, { duration: 90 }),
+        withSpring(1, { damping: 5, stiffness: 220 }),
+      );
     }
   }, [focused, scale]);
 
-  const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const animated = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
 
   return (
     <Animated.View style={animated}>
-      <Ionicons name={name} size={24} color={focused ? colors.white : colors.muted} />
+      <Ionicons
+        name={name}
+        size={24}
+        color={focused ? colors.white : colors.muted}
+      />
     </Animated.View>
   );
 }
 
-export default function CustomTabBar({ state, emitter, navigateToTab }: TabBarProps) {
+export default function CustomTabBar({
+  state,
+  emitter,
+  navigateToTab,
+}: TabBarProps) {
   const [xs, setXs] = useState<Record<string, number>>({});
   const pillX = useSharedValue(0);
   const ready = useRef(false);
@@ -57,7 +72,9 @@ export default function CustomTabBar({ state, emitter, navigateToTab }: TabBarPr
     }
   }, [state.index, state.routes, xs, pillX]);
 
-  const pillStyle = useAnimatedStyle(() => ({ transform: [{ translateX: pillX.value }] }));
+  const pillStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: pillX.value }],
+  }));
 
   return (
     <View style={s.tabBar}>
@@ -68,7 +85,11 @@ export default function CustomTabBar({ state, emitter, navigateToTab }: TabBarPr
         const focused = state.index === index;
 
         const onPress = () => {
-          const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+          const event = emitter.emit({
+            type: "tabPress",
+            target: route.key,
+            canPreventDefault: true,
+          });
           if (!focused && !event.defaultPrevented) {
             tap();
             navigateToTab(route.key);
@@ -83,13 +104,19 @@ export default function CustomTabBar({ state, emitter, navigateToTab }: TabBarPr
             onLayout={(e) => {
               const { x, width } = e.nativeEvent.layout;
               const center = x + (width - 52) / 2;
-              setXs((prev) => (prev[route.key] === center ? prev : { ...prev, [route.key]: center }));
+              setXs((prev) =>
+                prev[route.key] === center
+                  ? prev
+                  : { ...prev, [route.key]: center },
+              );
             }}
           >
             <View style={s.tabPill}>
               <TabIcon name={tab.icon} focused={focused} />
             </View>
-            <Text style={[s.tabLabel, focused && s.tabLabelActive]}>{tab.label}</Text>
+            <Text style={[s.tabLabel, focused && s.tabLabelActive]}>
+              {tab.label}
+            </Text>
           </Pressable>
         );
       })}

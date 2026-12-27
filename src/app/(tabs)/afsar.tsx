@@ -6,7 +6,6 @@ import { useProfile } from "@/hooks/use-profile";
 import { saveAvatar } from "@/lib/avatar";
 import { successHaptic } from "@/lib/haptics";
 import { notifyAvatarUpdated } from "@/lib/notify";
-import { supabase } from "@/lib/supabase";
 import { uploadBanner } from "@/lib/api";
 import { colors } from "@/styles/home";
 import { Ionicons } from "@expo/vector-icons";
@@ -17,11 +16,31 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { VideoView, useVideoPlayer } from "expo-video";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { Easing, Extrapolation, FadeInDown, ZoomIn, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import Animated, {
+  Easing,
+  Extrapolation,
+  FadeInDown,
+  ZoomIn,
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-/* ---------- Tema & data sementara ---------- */
 const ui = {
   card: "#0E1A4F",
   cardBorder: "#1F3A9E",
@@ -33,7 +52,6 @@ const ui = {
   streak: "#FF8A00",
 };
 
-// TODO Step 8: ganti dengan data asli (streak, missions, jam belajar)
 const XP = { level: 3, current: 240, next: 300 };
 const STATS = [
   { icon: "flame", value: "4", label: "Hari streak", color: ui.streak },
@@ -50,7 +68,6 @@ const BADGES = [
 ] as const;
 
 const BANNER_H = 200;
-const MAX_BANNER_MB = 20;
 const STARS = Array.from({ length: 22 }, (_, i) => ({
   x: ((i * 37) % 97) + 1,
   y: ((i * 53) % 70) + 5,
@@ -58,13 +75,22 @@ const STARS = Array.from({ length: 22 }, (_, i) => ({
   delay: (i * 170) % 1800,
 }));
 
-const comingSoon = (what: string) => Alert.alert("Segera hadir", `${what} lagi dikerjain di step berikutnya.`);
+const comingSoon = (what: string) =>
+  Alert.alert("Segera hadir", `${what} lagi dikerjain di step berikutnya.`);
 
-/* ---------- Komponen kecil ---------- */
 function Star({ x, y, size, delay }: (typeof STARS)[number]) {
   const o = useSharedValue(0.15);
   useEffect(() => {
-    o.value = withDelay(delay, withRepeat(withSequence(withTiming(1, { duration: 1300 }), withTiming(0.15, { duration: 1300 })), -1));
+    o.value = withDelay(
+      delay,
+      withRepeat(
+        withSequence(
+          withTiming(1, { duration: 1300 }),
+          withTiming(0.15, { duration: 1300 }),
+        ),
+        -1,
+      ),
+    );
   }, [delay, o]);
   const style = useAnimatedStyle(() => ({ opacity: o.value }));
   return (
@@ -91,14 +117,39 @@ function VideoBanner({ url }: { url: string }) {
     p.muted = true;
     p.play();
   });
-  return <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />;
+  return (
+    <VideoView
+      player={player}
+      style={StyleSheet.absoluteFill}
+      contentFit="cover"
+      nativeControls={false}
+    />
+  );
 }
 
-function PressableScale({ children, onPress, style, to = 0.96 }: { children: React.ReactNode; onPress?: () => void; style?: object; to?: number }) {
+function PressableScale({
+  children,
+  onPress,
+  style,
+  to = 0.96,
+}: {
+  children: React.ReactNode;
+  onPress?: () => void;
+  style?: object;
+  to?: number;
+}) {
   const s = useSharedValue(1);
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
   return (
-    <Pressable onPress={onPress} onPressIn={() => (s.value = withSpring(to, { damping: 15, stiffness: 300 }))} onPressOut={() => (s.value = withSpring(1, { damping: 12, stiffness: 220 }))}>
+    <Pressable
+      onPress={onPress}
+      onPressIn={() =>
+        (s.value = withSpring(to, { damping: 15, stiffness: 300 }))
+      }
+      onPressOut={() =>
+        (s.value = withSpring(1, { damping: 12, stiffness: 220 }))
+      }
+    >
       <Animated.View style={[style, anim]}>{children}</Animated.View>
     </Pressable>
   );
@@ -113,10 +164,9 @@ function SectionTitle({ title, right }: { title: string; right?: string }) {
   );
 }
 
-/* ---------- Layar utama ---------- */
 export default function Afsar() {
   const insets = useSafeAreaInsets();
-  const { session } = useAuth();
+  const { session, logout } = useAuth();
   const { name, targetBand } = useUser();
   const { profile, loading, error, refresh } = useProfile();
   const [uploading, setUploading] = useState(false);
@@ -129,7 +179,8 @@ export default function Afsar() {
   );
 
   const displayName = profile?.display_name || name || "Pengguna";
-  const username = profile?.username || session?.user.email?.split("@")[0] || "user";
+  const username =
+    profile?.username || session?.user.email?.split("@")[0] || "user";
   const band = profile?.target_band || targetBand;
 
   /* scroll & parallax */
@@ -141,16 +192,30 @@ export default function Afsar() {
   const bannerStyle = useAnimatedStyle(() => ({
     transform: [
       {
-        translateY: interpolate(scrollY.value, [-BANNER_H, 0, BANNER_H], [-BANNER_H / 2, 0, BANNER_H * 0.5]),
+        translateY: interpolate(
+          scrollY.value,
+          [-BANNER_H, 0, BANNER_H],
+          [-BANNER_H / 2, 0, BANNER_H * 0.5],
+        ),
       },
       {
-        scale: interpolate(scrollY.value, [-BANNER_H, 0], [2, 1], Extrapolation.CLAMP),
+        scale: interpolate(
+          scrollY.value,
+          [-BANNER_H, 0],
+          [2, 1],
+          Extrapolation.CLAMP,
+        ),
       },
     ],
   }));
 
   const stickyStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(scrollY.value, [110, 170], [0, 1], Extrapolation.CLAMP),
+    opacity: interpolate(
+      scrollY.value,
+      [110, 170],
+      [0, 1],
+      Extrapolation.CLAMP,
+    ),
   }));
 
   /* moon float */
@@ -162,8 +227,19 @@ export default function Afsar() {
   const xp = useSharedValue(0);
 
   useEffect(() => {
-    moonY.value = withRepeat(withSequence(withTiming(-8, { duration: 2600, easing: Easing.inOut(Easing.sin) }), withTiming(8, { duration: 2600, easing: Easing.inOut(Easing.sin) })), -1, true);
-    glow.value = withRepeat(withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.ease) }), -1, true);
+    moonY.value = withRepeat(
+      withSequence(
+        withTiming(-8, { duration: 2600, easing: Easing.inOut(Easing.sin) }),
+        withTiming(8, { duration: 2600, easing: Easing.inOut(Easing.sin) }),
+      ),
+      -1,
+      true,
+    );
+    glow.value = withRepeat(
+      withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.ease) }),
+      -1,
+      true,
+    );
     xp.value = withDelay(
       700,
       withTiming((XP.current / XP.next) * 100, {
@@ -187,6 +263,13 @@ export default function Afsar() {
     transform: [{ scale: avatarScale.value }],
   }));
   const xpStyle = useAnimatedStyle(() => ({ width: `${xp.value}%` }));
+
+  // Upload foto/banner butuh akun
+  const askToLogin = () =>
+    Alert.alert("Login dulu ya", "Fitur ini butuh akun.", [
+      { text: "Nanti aja", style: "cancel" },
+      { text: "Login / Daftar", onPress: () => router.push("/login") },
+    ]);
 
   const pickAvatarFromGallery = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({
@@ -212,6 +295,7 @@ export default function Afsar() {
 
   const onAvatarPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    if (!session) return askToLogin();
     Alert.alert("Foto profil", "Mau ambil foto dari mana?", [
       { text: "Ambil foto (kamera)", onPress: () => router.push("/camera") },
       { text: "Pilih dari galeri", onPress: pickAvatarFromGallery },
@@ -245,31 +329,60 @@ export default function Afsar() {
     }
   };
 
-  const resetBanner = async () => {
-    await supabase.from("profiles").update({ banner_url: null, banner_type: null }).eq("id", session!.user.id);
-    await refresh();
-  };
-
   const onBannerPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert("Ubah banner", "Pilih gambar atau video (maks 20 MB).", [
-      { text: "Pilih dari file", onPress: pickBanner },
-      ...(hasBanner ? [{ text: "Balik ke bulan (default)", onPress: resetBanner }] : []),
-      { text: "Batal", style: "cancel" as const },
+    if (!session) return askToLogin();
+    Alert.alert("Ubah banner", "Pilih gambar (maks 2 MB).", [
+      { text: "Pilih dari galeri", onPress: pickBanner },
+      { text: "Batal", style: "cancel" },
     ]);
   };
 
   const confirmLogout = () =>
     Alert.alert("Keluar?", "Kamu harus login lagi nanti.", [
       { text: "Batal", style: "cancel" },
-      { text: "Logout", style: "destructive", onPress: () => supabase.auth.signOut() },
+      {
+        text: "Logout",
+        style: "destructive",
+        onPress: () => void logout(),
+      },
     ]);
 
   const menu = [
-    { label: "Edit Profile", icon: "pencil", onPress: () => comingSoon("Edit profile") },
-    { label: "Badges", icon: "ribbon-outline", onPress: () => comingSoon("Halaman badges") },
-    { label: "Notes", icon: "document-text-outline", onPress: () => router.push("/notes") },
-    { label: "Logout", icon: "log-out-outline", onPress: confirmLogout, danger: true },
+    {
+      label: "Edit Profile",
+      icon: "pencil",
+      onPress: () => router.push("/edit-profile"),
+    },
+    {
+      label: "Badges",
+      icon: "ribbon-outline",
+      onPress: () => comingSoon("Halaman badges"),
+    },
+    {
+      label: "Notes",
+      icon: "document-text-outline",
+      onPress: () => router.push("/notes"),
+    },
+
+    {
+      label: "Pengingat Harian",
+      icon: "notifications-outline",
+      onPress: () => router.push("/daily-reminder"),
+    },
+    session
+      ? {
+          label: "Logout",
+          icon: "log-out-outline" as const,
+          onPress: confirmLogout,
+          danger: true,
+        }
+      : {
+          label: "Login / Daftar",
+          icon: "log-in-outline" as const,
+          onPress: () => router.push("/login"),
+          danger: false,
+        },
   ] as const;
 
   if (loading) {
@@ -282,16 +395,34 @@ export default function Afsar() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 150 }}>
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 150 }}
+      >
         {/* Banner */}
         <Animated.View style={[styles.banner, bannerStyle]}>
-          <LinearGradient colors={["#1B2A9B", "#4A57E0", "#8B93FF"]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFill} />
+          <LinearGradient
+            colors={["#1B2A9B", "#4A57E0", "#8B93FF"]}
+            start={{ x: 0.2, y: 0 }}
+            end={{ x: 0.8, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
 
           {hasBanner ? (
             profile?.banner_type === "video" ? (
-              <VideoBanner key={profile.banner_url!} url={profile.banner_url!} />
+              <VideoBanner
+                key={profile.banner_url!}
+                url={profile.banner_url!}
+              />
             ) : (
-              <Image source={{ uri: profile!.banner_url! }} style={StyleSheet.absoluteFill} contentFit="cover" transition={400} />
+              <Image
+                source={{ uri: profile!.banner_url! }}
+                style={StyleSheet.absoluteFill}
+                contentFit="cover"
+                transition={400}
+              />
             )
           ) : (
             <>
@@ -304,11 +435,24 @@ export default function Afsar() {
             </>
           )}
 
-          <LinearGradient colors={["transparent", colors.background]} style={styles.bannerFade} />
+          <LinearGradient
+            colors={["transparent", colors.background]}
+            style={styles.bannerFade}
+          />
 
-          <Pressable onPress={onBannerPress} disabled={uploading} style={[styles.bannerBtn, { top: insets.top + 10 }]}>
-            {uploading ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="image" size={16} color="#fff" />}
-            <Text style={styles.bannerBtnText}>{uploading ? "Mengunggah..." : "Ubah banner"}</Text>
+          <Pressable
+            onPress={onBannerPress}
+            disabled={uploading}
+            style={[styles.bannerBtn, { top: insets.top + 10 }]}
+          >
+            {uploading ? (
+              <ActivityIndicator size="small" color="#fff" />
+            ) : (
+              <Ionicons name="image" size={16} color="#fff" />
+            )}
+            <Text style={styles.bannerBtnText}>
+              {uploading ? "Mengunggah..." : "Ubah banner"}
+            </Text>
           </Pressable>
         </Animated.View>
 
@@ -317,10 +461,18 @@ export default function Afsar() {
           <View style={styles.avatarWrap}>
             <Animated.View style={[styles.glow, glowStyle]} />
             <PressableScale onPress={onAvatarPress} to={0.92}>
-              <LinearGradient colors={["#8B93FF", "#F472B6", "#4FD1C5"]} style={styles.avatarGradient}>
+              <LinearGradient
+                colors={["#8B93FF", "#F472B6", "#4FD1C5"]}
+                style={styles.avatarGradient}
+              >
                 <View style={styles.avatarInner}>
                   {profile?.avatar_url ? (
-                    <Image source={{ uri: profile.avatar_url }} style={styles.avatar} contentFit="cover" transition={300} />
+                    <Image
+                      source={{ uri: profile.avatar_url }}
+                      style={styles.avatar}
+                      contentFit="cover"
+                      transition={300}
+                    />
                   ) : (
                     <View style={[styles.avatar, styles.avatarEmpty]}>
                       <Ionicons name="person" size={46} color={ui.muted} />
@@ -336,7 +488,10 @@ export default function Afsar() {
           </View>
 
           <Animated.View entering={FadeInDown.delay(300).springify()}>
-            <PressableScale onPress={() => comingSoon("Status 'Today I learned'")} style={styles.bubble}>
+            <PressableScale
+              onPress={() => comingSoon("Status 'Today I learned'")}
+              style={styles.bubble}
+            >
               <Ionicons name="add-circle" size={18} color={ui.muted} />
               <Text style={styles.bubbleText}>Today I learned...</Text>
             </PressableScale>
@@ -344,7 +499,10 @@ export default function Afsar() {
         </View>
 
         {/* Identitas */}
-        <Animated.View entering={FadeInDown.delay(150).springify()} style={styles.section}>
+        <Animated.View
+          entering={FadeInDown.delay(150).springify()}
+          style={styles.section}
+        >
           <Text style={styles.name}>{displayName}</Text>
           <Text style={styles.username}>@{username}</Text>
           <View style={styles.pillRow}>
@@ -366,11 +524,16 @@ export default function Afsar() {
             </View>
           </View>
           {profile?.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
-          {error ? <Text style={styles.error}>Gagal memuat profil: {error}</Text> : null}
+          {error ? (
+            <Text style={styles.error}>Gagal memuat profil: {error}</Text>
+          ) : null}
         </Animated.View>
 
         {/* Level / XP */}
-        <Animated.View entering={FadeInDown.delay(250).springify()} style={[styles.card, styles.pad]}>
+        <Animated.View
+          entering={FadeInDown.delay(250).springify()}
+          style={[styles.card, styles.pad]}
+        >
           <View style={styles.xpHeader}>
             <View style={styles.levelChip}>
               <Text style={styles.levelText}>LV {XP.level}</Text>
@@ -381,7 +544,12 @@ export default function Afsar() {
           </View>
           <View style={styles.xpTrack}>
             <Animated.View style={[styles.xpFill, xpStyle]}>
-              <LinearGradient colors={["#8B93FF", "#F472B6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+              <LinearGradient
+                colors={["#8B93FF", "#F472B6"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={StyleSheet.absoluteFill}
+              />
             </Animated.View>
           </View>
         </Animated.View>
@@ -389,7 +557,11 @@ export default function Afsar() {
         {/* Stats */}
         <View style={styles.statsRow}>
           {STATS.map((s, i) => (
-            <Animated.View key={s.label} entering={FadeInDown.delay(350 + i * 90).springify()} style={[styles.card, styles.statCard]}>
+            <Animated.View
+              key={s.label}
+              entering={FadeInDown.delay(350 + i * 90).springify()}
+              style={[styles.card, styles.statCard]}
+            >
               <Ionicons name={s.icon} size={20} color={s.color} />
               <Text style={styles.statValue}>{s.value}</Text>
               <Text style={styles.statLabel}>{s.label}</Text>
@@ -398,12 +570,29 @@ export default function Afsar() {
         </View>
 
         {/* Badges */}
-        <SectionTitle title="Badges" right={`${BADGES.filter((b) => b.unlocked).length}/${BADGES.length}`} />
+        <SectionTitle
+          title="Badges"
+          right={`${BADGES.filter((b) => b.unlocked).length}/${BADGES.length}`}
+        />
         <View style={styles.badgeRow}>
           {BADGES.map((b, i) => (
-            <Animated.View key={b.label} entering={ZoomIn.delay(500 + i * 70).springify()} style={styles.badgeItem}>
-              <View style={[styles.badgeCircle, { borderColor: b.unlocked ? b.color : ui.cardBorder }, !b.unlocked && { opacity: 0.4 }]}>
-                <Ionicons name={b.unlocked ? b.icon : "lock-closed"} size={22} color={b.unlocked ? b.color : ui.muted} />
+            <Animated.View
+              key={b.label}
+              entering={ZoomIn.delay(500 + i * 70).springify()}
+              style={styles.badgeItem}
+            >
+              <View
+                style={[
+                  styles.badgeCircle,
+                  { borderColor: b.unlocked ? b.color : ui.cardBorder },
+                  !b.unlocked && { opacity: 0.4 },
+                ]}
+              >
+                <Ionicons
+                  name={b.unlocked ? b.icon : "lock-closed"}
+                  size={22}
+                  color={b.unlocked ? b.color : ui.muted}
+                />
               </View>
               <Text style={styles.badgeLabel}>{b.label}</Text>
             </Animated.View>
@@ -418,18 +607,32 @@ export default function Afsar() {
 
         <SectionTitle title="Study Spot" />
         <Animated.View entering={FadeInDown.delay(780).springify()}>
-          <StudySpotCard city={profile?.location_city ?? null} onSaved={refresh} />
+          <StudySpotCard
+            city={profile?.location_city ?? null}
+            onSaved={refresh}
+          />
         </Animated.View>
 
         {/* Menu */}
-        <Animated.View entering={FadeInDown.delay(860).springify()} style={[styles.card, { marginTop: 24, overflow: "hidden" }]}>
+        <Animated.View
+          entering={FadeInDown.delay(860).springify()}
+          style={[styles.card, { marginTop: 24, overflow: "hidden" }]}
+        >
           {menu.map((item, i) => {
             const danger = "danger" in item && item.danger;
             return (
               <PressableScale key={item.label} onPress={item.onPress} to={0.98}>
                 <View style={[styles.menuItem, i > 0 && styles.menuDivider]}>
-                  <Ionicons name={item.icon} size={20} color={danger ? ui.danger : ui.muted} />
-                  <Text style={[styles.menuText, danger && { color: ui.danger }]}>{item.label}</Text>
+                  <Ionicons
+                    name={item.icon}
+                    size={20}
+                    color={danger ? ui.danger : ui.muted}
+                  />
+                  <Text
+                    style={[styles.menuText, danger && { color: ui.danger }]}
+                  >
+                    {item.label}
+                  </Text>
                   <Ionicons name="chevron-forward" size={18} color={ui.muted} />
                 </View>
               </PressableScale>
@@ -439,7 +642,10 @@ export default function Afsar() {
       </Animated.ScrollView>
 
       {/* Header sticky */}
-      <Animated.View pointerEvents="none" style={[styles.sticky, { paddingTop: insets.top + 10 }, stickyStyle]}>
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.sticky, { paddingTop: insets.top + 10 }, stickyStyle]}
+      >
         <Text style={styles.stickyText}>{displayName}</Text>
       </Animated.View>
     </View>
@@ -449,7 +655,13 @@ export default function Afsar() {
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   banner: { height: BANNER_H, overflow: "hidden" },
-  bannerFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 70 },
+  bannerFade: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 70,
+  },
   moon: { position: "absolute", right: 28, top: 70 },
   sticky: {
     position: "absolute",
@@ -470,7 +682,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     marginTop: -64,
   },
-  avatarWrap: { width: 120, height: 120, alignItems: "center", justifyContent: "center" },
+  avatarWrap: {
+    width: 120,
+    height: 120,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   glow: {
     position: "absolute",
     width: 136,
@@ -488,7 +705,11 @@ const styles = StyleSheet.create({
   },
 
   avatar: { width: 106, height: 106, borderRadius: 53 },
-  avatarEmpty: { backgroundColor: ui.card, alignItems: "center", justifyContent: "center" },
+  avatarEmpty: {
+    backgroundColor: ui.card,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   cameraBadge: {
     position: "absolute",
     left: 2,
@@ -554,7 +775,11 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
   },
   pad: { padding: 16, marginTop: 20 },
-  xpHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  xpHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   levelChip: {
     backgroundColor: "#4A57E0",
     borderRadius: 10,
@@ -572,8 +797,18 @@ const styles = StyleSheet.create({
   },
   xpFill: { height: "100%", borderRadius: 5, overflow: "hidden" },
 
-  statsRow: { flexDirection: "row", marginTop: 14, marginHorizontal: 20, gap: 10 },
-  statCard: { flex: 1, marginHorizontal: 0, padding: 14, alignItems: "flex-start" },
+  statsRow: {
+    flexDirection: "row",
+    marginTop: 14,
+    marginHorizontal: 20,
+    gap: 10,
+  },
+  statCard: {
+    flex: 1,
+    marginHorizontal: 0,
+    padding: 14,
+    alignItems: "flex-start",
+  },
   statValue: { color: ui.text, fontSize: 18, fontWeight: "800", marginTop: 8 },
   statLabel: { color: ui.muted, fontSize: 11, marginTop: 2 },
 

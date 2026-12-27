@@ -8,72 +8,52 @@ import { useColorScheme } from "react-native";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { AuthProvider, useAuth } from "@/context/auth-context";
-import { UserProvider } from "@/context/user-context";
-import { getOnboardingDone } from "@/lib/storage";
+import { UserProvider, useUser } from "@/context/user-context";
+import { resetTo } from "@/lib/navigation";
 
 SplashScreen.preventAutoHideAsync();
 
-const ONBOARDING_ROUTES = [
-  "choose-band",
-  "daily-goal",
-  "choose-starter",
-  "rest-day",
-  "your-name",
-  "ready",
-];
-
+// Guest boleh pakai app. Yang dijaga cuma: kalau sudah login, jangan diam di halaman login/register.
 function AuthGate() {
   const { session, loading } = useAuth();
+  const { ready, onboardingDone, completeOnboarding, clearAccountData } = useUser();
+  const wasLoggedIn = useRef(false);
   const segments = useSegments();
   const navState = useRootNavigationState();
 
   useEffect(() => {
-    if (!navState?.key) return;
-    if (loading) return;
+    if (!navState?.key || loading || !ready) return;
 
-    let cancelled = false;
-
-    (async () => {
-      const first = (segments as string[])[0];
-      const isPublicPage = first === undefined || first === "login" || first === "register";
-      const isOnboardingPage = ONBOARDING_ROUTES.includes(first as string);
-
-      if (!session) {
-        if (!cancelled && !isPublicPage) router.replace("/login");
-        return;
+    if (!session) {
+      // Baru saja logout: bersihkan data di HP, balik ke Home sebagai guest
+      if (wasLoggedIn.current) {
+        wasLoggedIn.current = false;
+        clearAccountData();
+        resetTo("/(tabs)/home");
       }
+      return;
+    }
+    wasLoggedIn.current = true;
 
-      if (cancelled) return;
+    // Akun yang login dianggap sudah onboarding, jadi setelah logout balik ke Home (guest)
+    if (!onboardingDone) completeOnboarding();
 
-      const isAdmin = session.user.role === "admin";
-      const onboardingDone = await getOnboardingDone();
-      if (cancelled) return;
-
-      if (isPublicPage) {
-        router.replace((isAdmin || onboardingDone ? "/(tabs)/home" : "/choose-band") as any);
-      } else if (isAdmin && isOnboardingPage) {
-        router.replace("/(tabs)/home" as any);
-      } else if (onboardingDone && isOnboardingPage) {
-        router.replace("/(tabs)/home" as any);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [session, loading, segments, navState?.key]);
+    const first = (segments as string[])[0];
+    if (first === "login" || first === "register") resetTo("/(tabs)/home");
+  }, [session, loading, ready, onboardingDone, completeOnboarding, clearAccountData, segments, navState?.key]);
 
   return null;
 }
 
 function NotificationRouter() {
   const { session, loading } = useAuth();
+  const { ready, onboardingDone } = useUser();
   const segments = useSegments();
   const response = Notifications.useLastNotificationResponse();
   const handled = useRef("");
 
   useEffect(() => {
-    if (!response || loading || !session) return;
+    if (!response || loading || !ready || (!session && !onboardingDone)) return;
     const first = (segments as string[])[0];
     if (first === undefined || first === "login" || first === "register") return;
 
@@ -87,7 +67,7 @@ function NotificationRouter() {
       pathname: (content.data?.screen || "/notification-detail") as any,
       params: { title: content.title ?? "", body: content.body ?? "" },
     });
-  }, [response, loading, session, segments]);
+  }, [response, loading, ready, onboardingDone, session, segments]);
 
   return null;
 }
@@ -118,6 +98,7 @@ export default function RootLayout() {
             <Stack.Screen name="your-name" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="ready" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="edit-profile" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="streak" options={{ animation: "fade" }} />
             <Stack.Screen name="reading" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="listening" options={{ animation: "slide_from_right" }} />

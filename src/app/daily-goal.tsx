@@ -1,5 +1,4 @@
 import { router } from "expo-router";
-import { useState } from "react";
 import {
   ImageBackground,
   ScrollView,
@@ -9,6 +8,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { GOAL_MINUTES } from "../constants/options";
+import StepProgress from "../components/StepProgress";
 import { useUser } from "../context/user-context";
 import { onboardingStyles } from "../styles/onboarding";
 
@@ -24,19 +25,18 @@ const buildGoalOptions = (minutesList: number[]): GoalOption[] => {
   const result: GoalOption[] = [];
   for (let i = 0; i < minutesList.length; i++) {
     result.push({
-      id: `goal-${minutesList[i]}`,
+      id: String(minutesList[i]),
       minutes: minutesList[i],
-      label: `${minutesList[i]} min`,
+      label: `${minutesList[i]} menit`,
     });
   }
   return result;
 };
 
-const GOAL_OPTIONS = buildGoalOptions([5, 10, 20, 30]);
+const GOAL_OPTIONS = buildGoalOptions(GOAL_MINUTES);
 
 const DailyGoalScreen = () => {
-  const { setDailyGoal } = useUser();
-  const [selectedGoal, setSelectedGoal] = useState<string | null>(null);
+  const { dailyGoal: selectedGoal, setDailyGoal: setSelectedGoal, completeOnboarding } = useUser();
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -48,9 +48,8 @@ const DailyGoalScreen = () => {
 
   const handleNext = () => {
     if (!selectedGoal) return;
-    const selected = GOAL_OPTIONS.find((goal) => goal.id === selectedGoal);
-    if (selected) setDailyGoal?.(String(selected.minutes));
-    router.push("/choose-starter");
+    completeOnboarding();
+    router.push("/ready");
   };
 
   return (
@@ -65,6 +64,8 @@ const DailyGoalScreen = () => {
           bounces={false}
           showsVerticalScrollIndicator={false}
         >
+          <StepProgress step={4} />
+
           <TouchableOpacity style={styles.backButton} onPress={handleBack}>
             <View style={styles.arrowContainer}>
               <View style={styles.arrowShaft} />
@@ -74,10 +75,10 @@ const DailyGoalScreen = () => {
 
           <View style={onboardingStyles.headerContainer}>
             <Text style={[onboardingStyles.screenTitle, styles.title]}>
-              Daily Study Goal
+              Sehari mau latihan berapa lama?
             </Text>
             <Text style={[onboardingStyles.screenSubtitle, styles.subtitle]}>
-              How much time can you spend today?
+              Santai, bisa diubah nanti.
             </Text>
           </View>
 
@@ -107,7 +108,7 @@ const DailyGoalScreen = () => {
                 { opacity: selectedGoal === null ? 0.5 : 1 },
               ]}
             >
-              <Text style={onboardingStyles.nextButtonText}>Next</Text>
+              <Text style={onboardingStyles.nextButtonText}>Mulai latihan</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>

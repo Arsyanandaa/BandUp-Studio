@@ -65,6 +65,22 @@ export const welcomeStyles = StyleSheet.create({
     letterSpacing: 1,
     color: welcomeColors.white,
   },
+  buttonOutline: {
+    width: "100%",
+    height: 63,
+    borderRadius: 38,
+    borderWidth: 2,
+    borderColor: welcomeColors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 12,
+  },
+  buttonOutlineText: {
+    fontFamily: "Poppins_600SemiBold",
+    fontSize: 14,
+    letterSpacing: 1,
+    color: welcomeColors.primary,
+  },
   loginRow: {
     flexDirection: "row",
     marginTop: 20,
