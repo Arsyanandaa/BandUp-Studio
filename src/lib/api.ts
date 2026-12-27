@@ -1,5 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
+import { File } from "expo-file-system";
+import { fetch as expoFetch } from "expo/fetch";
 import { Platform } from "react-native";
 
 export type UserRole = "user" | "admin";
@@ -13,6 +15,7 @@ export type ApiUser = {
   target_band: number | null;
   daily_minutes: number | null;
   avatar_url: string | null;
+  banner_url: string | null;
   xp: number;
   streak: number;
   last_active_date: string | null;
@@ -165,6 +168,7 @@ function normalizeUser(user: ApiUser): ApiUser {
   return {
     ...user,
     avatar_url: normalizeUrl(user.avatar_url),
+    banner_url: normalizeUrl(user.banner_url),
   };
 }
 
@@ -202,16 +206,15 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    const send = (isFormData && Platform.OS !== "web" ? expoFetch : fetch) as typeof fetch;
+    response = await send(`${API_BASE_URL}${path}`, {
       method: options.method ?? "GET",
       headers,
       body,
     });
-  } catch {
-    throw new ApiError(
-      0,
-      `Tidak bisa terhubung ke server (${API_BASE_URL}). Pastikan backend berjalan dan perangkat satu jaringan.`,
-    );
+  } catch (error) {
+    console.log("Request gagal:", path, error);
+    throw new ApiError(0, `Tidak bisa terhubung ke server (${API_BASE_URL}). Pastikan backend berjalan dan perangkat satu jaringan.`);
   }
 
   const raw = await response.text();
@@ -225,8 +228,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 
   if (!response.ok) {
-    const message =
-      typeof data?.message === "string" ? data.message : `Request gagal (${response.status})`;
+    const message = typeof data?.message === "string" ? data.message : `Request gagal (${response.status})`;
     const errors = data?.errors && typeof data.errors === "object" ? data.errors : {};
     throw new ApiError(response.status, message, errors);
   }
@@ -234,11 +236,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   return data as T;
 }
 
-export async function registerAccount(input: {
-  name: string;
-  email: string;
-  password: string;
-}): Promise<{ token: string; user: ApiUser }> {
+export async function registerAccount(input: { name: string; email: string; password: string }): Promise<{ token: string; user: ApiUser }> {
   const data = await request<{ token: string; user: ApiUser }>("/api/auth/register", {
     method: "POST",
     body: input,
@@ -247,10 +245,7 @@ export async function registerAccount(input: {
   return { token: data.token, user: normalizeUser(data.user) };
 }
 
-export async function loginAccount(
-  email: string,
-  password: string,
-): Promise<{ token: string; user: ApiUser }> {
+export async function loginAccount(email: string, password: string): Promise<{ token: string; user: ApiUser }> {
   const data = await request<{ token: string; user: ApiUser }>("/api/auth/login", {
     method: "POST",
     body: { email, password },
@@ -280,22 +275,13 @@ export async function uploadAvatar(uri: string): Promise<{ avatar_url: string; u
   const cleanUri = uri.split("?")[0];
   const rawName = cleanUri.split("/").pop() || `avatar-${Date.now()}.jpg`;
   const fileName = rawName.includes(".") ? rawName : `${rawName}.jpg`;
-  const ext = fileName.split(".").pop()?.toLowerCase() ?? "jpg";
-  const mime =
-    ext === "png"
-      ? "image/png"
-      : ext === "webp"
-        ? "image/webp"
-        : ext === "gif"
-          ? "image/gif"
-          : "image/jpeg";
 
   const form = new FormData();
   if (Platform.OS === "web") {
     const blob = await (await fetch(uri)).blob();
     form.append("avatar", blob, fileName);
   } else {
-    form.append("avatar", { uri, name: fileName, type: mime } as unknown as Blob);
+    form.append("avatar", new File(uri) as unknown as Blob);
   }
 
   const data = await request<{ avatar_url: string; user: ApiUser }>("/api/me/avatar", {
@@ -309,6 +295,28 @@ export async function uploadAvatar(uri: string): Promise<{ avatar_url: string; u
   };
 }
 
+export async function uploadBanner(uri: string): Promise<{ banner_url: string; user: ApiUser }> {
+  const fileName = uri.split("?")[0].split("/").pop() || "banner.jpg";
+
+  const form = new FormData();
+  if (Platform.OS === "web") {
+    const blob = await (await fetch(uri)).blob();
+    form.append("banner", blob, fileName);
+  } else {
+    form.append("banner", new File(uri) as unknown as Blob);
+  }
+
+  const data = await request<{ banner_url: string; user: ApiUser }>("/api/me/banner", {
+    method: "POST",
+    body: form,
+  });
+
+  return {
+    banner_url: normalizeUrl(data.banner_url) ?? data.banner_url,
+    user: normalizeUser(data.user),
+  };
+}
+
 export function getLessons(): Promise<ApiLessonSummary[]> {
   return request<ApiLessonSummary[]>("/api/lessons");
 }
@@ -317,11 +325,7 @@ export function getLesson(id: number): Promise<ApiLessonDetail> {
   return request<ApiLessonDetail>(`/api/lessons/${id}`);
 }
 
-export async function submitAttempt(input: {
-  lesson_id: number;
-  score: number;
-  duration_seconds: number;
-}): Promise<AttemptResult> {
+export async function submitAttempt(input: { lesson_id: number; score: number; duration_seconds: number }): Promise<AttemptResult> {
   const data = await request<AttemptResult>("/api/attempts", {
     method: "POST",
     body: input,
@@ -346,10 +350,7 @@ export function createQuestion(input: QuestionInput): Promise<ApiQuestion> {
   });
 }
 
-export function updateQuestion(
-  id: number,
-  input: Partial<QuestionInput>,
-): Promise<ApiQuestion> {
+export function updateQuestion(id: number, input: Partial<QuestionInput>): Promise<ApiQuestion> {
   return request<ApiQuestion>(`/api/admin/questions/${id}`, {
     method: "PUT",
     body: input,

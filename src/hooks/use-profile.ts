@@ -39,8 +39,8 @@ export function useProfile() {
         bio: null,
         avatar_url: user.avatar_url,
         location_city: null,
-        banner_url: null,
-        banner_type: null,
+        banner_url: user.banner_url,
+        banner_type: user.banner_url ? "image" : null
       }
     : null;
 

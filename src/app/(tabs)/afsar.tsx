@@ -7,10 +7,9 @@ import { saveAvatar } from "@/lib/avatar";
 import { successHaptic } from "@/lib/haptics";
 import { notifyAvatarUpdated } from "@/lib/notify";
 import { supabase } from "@/lib/supabase";
-import { uploadToBucket } from "@/lib/upload";
+import { uploadBanner } from "@/lib/api";
 import { colors } from "@/styles/home";
 import { Ionicons } from "@expo/vector-icons";
-import * as DocumentPicker from "expo-document-picker";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
@@ -219,35 +218,24 @@ export default function Afsar() {
       { text: "Batal", style: "cancel" },
     ]);
   };
-
   const pickBanner = async () => {
-    const result = await DocumentPicker.getDocumentAsync({
-      type: ["image/*", "video/*"],
-      copyToCacheDirectory: true,
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [16, 9],
+      quality: 0.7,
     });
     if (result.canceled) return;
 
     const file = result.assets[0];
-    const mime = file.mimeType ?? "";
-    const isVideo = mime.startsWith("video/");
-
-    if (file.size && file.size > MAX_BANNER_MB * 1024 * 1024) {
-      Alert.alert("File kegedean", `Maksimal ${MAX_BANNER_MB} MB.`);
+    if (file.fileSize && file.fileSize > 2 * 1024 * 1024) {
+      Alert.alert("File kegedean", "Maksimal 2 MB.");
       return;
     }
 
     setUploading(true);
     try {
-      const ext = file.name.split(".").pop()?.toLowerCase() ?? (isVideo ? "mp4" : "jpg");
-      const path = `${session!.user.id}/banner-${Date.now()}.${ext}`;
-      const url = await uploadToBucket("avatars", path, file.uri, mime);
-
-      const { error } = await supabase
-        .from("profiles")
-        .update({ banner_url: url, banner_type: isVideo ? "video" : "image" })
-        .eq("id", session!.user.id);
-      if (error) throw error;
-
+      await uploadBanner(file.uri);
       await refresh();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e: any) {
