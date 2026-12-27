@@ -10,18 +10,13 @@ import WeeklyStreak, {
 import { homeAssets } from "@/constants/homeAssets";
 import { useAuth } from "@/context/auth-context";
 import { useUser } from "@/context/user-context";
-import { getGuestProgress } from "@/lib/storage";
+import { useProgress } from "@/hooks/use-progress";
 import { homeStyles as s } from "@/styles/home";
-import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { router } from "expo-router";
 import { FlatList, Image, ScrollView, StatusBar, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const DAY_LABELS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
-
-// Mock data: nanti ganti dari state/penyimpanan lokal
-const REST_DAYS = [5, 6]; // indeks hari: Mo=0 ... Su=6
-const COMPLETED_OFFSETS = [1, 2, 3, 4]; // berapa hari lalu user selesai belajar
 
 const dateKey = (d: Date) =>
   `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -34,14 +29,13 @@ const addDays = (d: Date, n: number) => {
 
 const weekdayIndex = (d: Date) => (d.getDay() + 6) % 7;
 
-function buildWeek(today: Date, completed: Set<string>): WeekDay[] {
+function buildWeek(today: Date, isDone: (date: Date) => boolean): WeekDay[] {
   const monday = addDays(today, -weekdayIndex(today));
   return DAY_LABELS.map((label, i) => {
     const date = addDays(monday, i);
     let status: DayStatus = "pending";
-    if (completed.has(dateKey(date))) status = "done";
+    if (isDone(date)) status = "done";
     else if (dateKey(date) === dateKey(today)) status = "today";
-    else if (REST_DAYS.includes(i)) status = "rest";
     return { label, status };
   });
 }
@@ -74,27 +68,12 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const { name } = useUser();
   const { user } = useAuth();
-  const [guest, setGuest] = useState({ xp: 0, streak: 0 });
+  const { xp, level, levelProgress, streak, isDone } = useProgress();
 
   // Login: nama dari akun. Guest: nama dari onboarding
   const greetingName = user?.name || name;
 
-  const today = new Date();
-  const completed = new Set(
-    COMPLETED_OFFSETS.map((n) => dateKey(addDays(today, -n))),
-  );
-  const week = buildWeek(today, completed);
-  const streak = user ? user.streak : guest.streak;
-  const xp = user ? user.xp : guest.xp;
-  const level = Math.floor(xp / 100) + 1;
-  const xpProgress = xp % 100;
-
-  // Progres guest tersimpan di HP, baca ulang tiap Home dibuka
-  useFocusEffect(
-    useCallback(() => {
-      getGuestProgress().then(setGuest).catch(() => {});
-    }, []),
-  );
+  const week = buildWeek(new Date(), isDone);
 
   return (
     <View style={s.container}>
@@ -110,7 +89,7 @@ export default function Home() {
       >
         <HomeHeader name={greetingName} />
         <ProgressCard
-          percent={xpProgress}
+          percent={levelProgress}
           totalLabel="Total XP"
           totalValue={`${xp} XP`}
           details={[`Level ${level}`, `Streak ${streak} hari`]}

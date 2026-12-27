@@ -3,6 +3,7 @@ import { StudySpotCard } from "@/components/study-spot-card";
 import { useAuth } from "@/context/auth-context";
 import { useUser } from "@/context/user-context";
 import { useProfile } from "@/hooks/use-profile";
+import { useProgress } from "@/hooks/use-progress";
 import { saveAvatar } from "@/lib/avatar";
 import { successHaptic } from "@/lib/haptics";
 import { notifyAvatarUpdated } from "@/lib/notify";
@@ -28,7 +29,6 @@ import Animated, {
   Easing,
   Extrapolation,
   FadeInDown,
-  ZoomIn,
   interpolate,
   useAnimatedScrollHandler,
   useAnimatedStyle,
@@ -51,21 +51,6 @@ const ui = {
   danger: "#FF6B6B",
   streak: "#FF8A00",
 };
-
-const XP = { level: 3, current: 240, next: 300 };
-const STATS = [
-  { icon: "flame", value: "4", label: "Hari streak", color: ui.streak },
-  { icon: "time", value: "6j 20m", label: "Total belajar", color: ui.accent },
-  { icon: "pie-chart", value: "91%", label: "Progress", color: "#4FD1C5" },
-] as const;
-const BADGES = [
-  { icon: "flame", label: "3 Hari", color: "#FF8A00", unlocked: true },
-  { icon: "headset", label: "Listener", color: "#4FD1C5", unlocked: true },
-  { icon: "book", label: "Reader", color: "#8B93FF", unlocked: true },
-  { icon: "trophy", label: "7 Hari", color: "#FFD166", unlocked: false },
-  { icon: "leaf", label: "Zen", color: "#6EE7B7", unlocked: false },
-  { icon: "star", label: "Band 7", color: "#F472B6", unlocked: false },
-] as const;
 
 const BANNER_H = 200;
 const STARS = Array.from({ length: 22 }, (_, i) => ({
@@ -171,6 +156,11 @@ export default function Afsar() {
   const { profile, loading, error, refresh } = useProfile();
   const [uploading, setUploading] = useState(false);
   const hasBanner = !!profile?.banner_url;
+  const { xp: totalXp, level, levelProgress, streak } = useProgress();
+  const stats = [
+    { icon: "flame", value: String(streak), label: "Hari streak", color: ui.streak },
+    { icon: "star", value: String(totalXp), label: "Total XP", color: ui.accent },
+  ] as const;
 
   useFocusEffect(
     useCallback(() => {
@@ -224,7 +214,7 @@ export default function Afsar() {
   const glow = useSharedValue(0);
   const avatarScale = useSharedValue(1);
   /* XP bar */
-  const xp = useSharedValue(0);
+  const xpWidth = useSharedValue(0);
 
   useEffect(() => {
     moonY.value = withRepeat(
@@ -240,14 +230,17 @@ export default function Afsar() {
       -1,
       true,
     );
-    xp.value = withDelay(
+  }, [moonY, glow]);
+
+  useEffect(() => {
+    xpWidth.value = withDelay(
       700,
-      withTiming((XP.current / XP.next) * 100, {
+      withTiming(levelProgress, {
         duration: 1200,
         easing: Easing.out(Easing.cubic),
       }),
     );
-  }, [moonY, glow, xp]);
+  }, [levelProgress, xpWidth]);
 
   const moonStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: moonY.value }],
@@ -262,7 +255,7 @@ export default function Afsar() {
   const avatarStyle = useAnimatedStyle(() => ({
     transform: [{ scale: avatarScale.value }],
   }));
-  const xpStyle = useAnimatedStyle(() => ({ width: `${xp.value}%` }));
+  const xpStyle = useAnimatedStyle(() => ({ width: `${xpWidth.value}%` }));
 
   // Upload foto/banner butuh akun
   const askToLogin = () =>
@@ -353,11 +346,6 @@ export default function Afsar() {
       label: "Edit Profile",
       icon: "pencil",
       onPress: () => router.push("/edit-profile"),
-    },
-    {
-      label: "Badges",
-      icon: "ribbon-outline",
-      onPress: () => comingSoon("Halaman badges"),
     },
     {
       label: "Notes",
@@ -536,10 +524,10 @@ export default function Afsar() {
         >
           <View style={styles.xpHeader}>
             <View style={styles.levelChip}>
-              <Text style={styles.levelText}>LV {XP.level}</Text>
+              <Text style={styles.levelText}>LV {level}</Text>
             </View>
             <Text style={styles.xpText}>
-              {XP.current} / {XP.next} XP
+              {levelProgress} / 100 XP
             </Text>
           </View>
           <View style={styles.xpTrack}>
@@ -556,7 +544,7 @@ export default function Afsar() {
 
         {/* Stats */}
         <View style={styles.statsRow}>
-          {STATS.map((s, i) => (
+          {stats.map((s, i) => (
             <Animated.View
               key={s.label}
               entering={FadeInDown.delay(350 + i * 90).springify()}
@@ -565,36 +553,6 @@ export default function Afsar() {
               <Ionicons name={s.icon} size={20} color={s.color} />
               <Text style={styles.statValue}>{s.value}</Text>
               <Text style={styles.statLabel}>{s.label}</Text>
-            </Animated.View>
-          ))}
-        </View>
-
-        {/* Badges */}
-        <SectionTitle
-          title="Badges"
-          right={`${BADGES.filter((b) => b.unlocked).length}/${BADGES.length}`}
-        />
-        <View style={styles.badgeRow}>
-          {BADGES.map((b, i) => (
-            <Animated.View
-              key={b.label}
-              entering={ZoomIn.delay(500 + i * 70).springify()}
-              style={styles.badgeItem}
-            >
-              <View
-                style={[
-                  styles.badgeCircle,
-                  { borderColor: b.unlocked ? b.color : ui.cardBorder },
-                  !b.unlocked && { opacity: 0.4 },
-                ]}
-              >
-                <Ionicons
-                  name={b.unlocked ? b.icon : "lock-closed"}
-                  size={22}
-                  color={b.unlocked ? b.color : ui.muted}
-                />
-              </View>
-              <Text style={styles.badgeLabel}>{b.label}</Text>
             </Animated.View>
           ))}
         </View>
@@ -822,19 +780,6 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { color: ui.text, fontSize: 17, fontWeight: "700" },
   sectionRight: { color: ui.muted, fontSize: 13 },
-  badgeRow: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 14 },
-  badgeItem: { width: "33.33%", alignItems: "center", marginBottom: 14 },
-  badgeCircle: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    borderWidth: 2,
-    backgroundColor: ui.card,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badgeLabel: { color: ui.muted, fontSize: 12, marginTop: 6 },
-
   soon: {
     flexDirection: "row",
     alignItems: "center",
