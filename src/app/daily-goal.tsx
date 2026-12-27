@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useUser } from "../context/user-context";
 import { onboardingStyles } from "../styles/onboarding";
 
 // Type untuk satu pilihan durasi belajar
@@ -34,6 +35,7 @@ const buildGoalOptions = (minutesList: number[]): GoalOption[] => {
 const GOAL_OPTIONS = buildGoalOptions([5, 10, 20, 30]);
 
 const DailyGoalScreen = () => {
+  const { setDailyGoal } = useUser();
   const [selectedGoal, setSelectedGoal] = useState<string | null>(null);
 
   const handleBack = () => {
@@ -46,6 +48,8 @@ const DailyGoalScreen = () => {
 
   const handleNext = () => {
     if (!selectedGoal) return;
+    const selected = GOAL_OPTIONS.find((goal) => goal.id === selectedGoal);
+    if (selected) setDailyGoal?.(String(selected.minutes));
     router.push("/choose-starter");
   };
 

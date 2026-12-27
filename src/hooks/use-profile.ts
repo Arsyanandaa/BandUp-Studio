@@ -1,9 +1,8 @@
 import { useAuth } from "@/context/auth-context";
-import { supabase } from "@/lib/supabase";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 export type Profile = {
-  id: string;
+  id: number;
   display_name: string | null;
   username: string | null;
   target_band: string | null;
@@ -15,34 +14,35 @@ export type Profile = {
 };
 
 export function useProfile() {
-  const { session } = useAuth();
-  const userId = session?.user.id;
-
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { user, loading, refreshUser } = useAuth();
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    if (!userId) {
-      setProfile(null);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).single();
-
-    if (error) {
-      setError(error.message);
-    } else {
-      setProfile(data as Profile);
+    try {
       setError(null);
+      setRefreshing(true);
+      await refreshUser();
+    } catch (e: any) {
+      setError(e?.message ?? "Gagal memuat profil");
+    } finally {
+      setRefreshing(false);
     }
-    setLoading(false);
-  }, [userId]);
+  }, [refreshUser]);
 
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
+  const profile: Profile | null = user
+    ? {
+        id: user.id,
+        display_name: user.name || null,
+        username: user.email ? user.email.split("@")[0] : null,
+        target_band: user.target_band != null ? String(user.target_band) : null,
+        bio: null,
+        avatar_url: user.avatar_url,
+        location_city: null,
+        banner_url: null,
+        banner_type: null,
+      }
+    : null;
 
-  return { profile, setProfile, loading, error, refresh };
+  return { profile, loading, error, refreshing, refresh };
 }

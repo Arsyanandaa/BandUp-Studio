@@ -1,5 +1,6 @@
+import { clearUnreadNotificationCount } from "@/lib/notification-badge";
 import { getPushToken, notifyLater, notifyNow } from "@/lib/notify";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Share, Text, TouchableOpacity, View } from "react-native";
 
 function Button({ label, onPress }: { label: string; onPress: () => void }) {
@@ -12,6 +13,10 @@ function Button({ label, onPress }: { label: string; onPress: () => void }) {
 
 export default function NotificationsScreen() {
   const [token, setToken] = useState("");
+
+  useEffect(() => {
+    void clearUnreadNotificationCount();
+  }, []);
 
   const handleToken = async () => {
     try {

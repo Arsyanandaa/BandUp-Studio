@@ -9,10 +9,12 @@ import {
   View,
 } from "react-native";
 import AuthInput from "../components/AuthInput";
-import { supabase } from "../lib/supabase";
+import { useAuth } from "@/context/auth-context";
 import { authColors, authStyles as s } from "../styles/auth";
 
 export default function RegisterScreen() {
+  const { register } = useAuth();
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -20,17 +22,26 @@ export default function RegisterScreen() {
   const [isError, setIsError] = useState(false);
 
   const handleRegister = async () => {
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+
+    if (!trimmedName || !trimmedEmail || password.length < 6) {
+      setIsError(true);
+      setMessage("Isi nama, email, dan password minimal 6 karakter.");
+      return;
+    }
+
     setLoading(true);
     setMessage("");
-    const { error } = await supabase.auth.signUp({ email, password });
-    setLoading(false);
-
-    if (error) {
-      setIsError(true);
-      setMessage("Gagal daftar: " + error.message);
-    } else {
+    try {
+      await register(trimmedName, trimmedEmail, password);
       setIsError(false);
       setMessage("Berhasil! Akun berhasil dibuat.");
+    } catch (e: any) {
+      setIsError(true);
+      setMessage("Gagal daftar: " + (e?.message ?? "Coba lagi."));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -53,6 +64,13 @@ export default function RegisterScreen() {
         </TouchableOpacity>
 
         <Text style={s.title}>Buat akun baru</Text>
+
+        <AuthInput
+          placeholder="Nama"
+          value={name}
+          onChangeText={setName}
+          autoCapitalize="words"
+        />
 
         <AuthInput
           placeholder="Email"

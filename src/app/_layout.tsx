@@ -9,8 +9,18 @@ import { useColorScheme } from "react-native";
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { AuthProvider, useAuth } from "@/context/auth-context";
 import { UserProvider } from "@/context/user-context";
+import { getOnboardingDone } from "@/lib/storage";
 
 SplashScreen.preventAutoHideAsync();
+
+const ONBOARDING_ROUTES = [
+  "choose-band",
+  "daily-goal",
+  "choose-starter",
+  "rest-day",
+  "your-name",
+  "ready",
+];
 
 function AuthGate() {
   const { session, loading } = useAuth();
@@ -21,14 +31,36 @@ function AuthGate() {
     if (!navState?.key) return;
     if (loading) return;
 
-    const first = (segments as string[])[0];
-    const isPublicPage = first === undefined || first === "login" || first === "register";
+    let cancelled = false;
 
-    if (!session && !isPublicPage) {
-      router.replace("/login");
-    } else if (session && isPublicPage) {
-      router.replace("/choose-band");
-    }
+    (async () => {
+      const first = (segments as string[])[0];
+      const isPublicPage = first === undefined || first === "login" || first === "register";
+      const isOnboardingPage = ONBOARDING_ROUTES.includes(first as string);
+
+      if (!session) {
+        if (!cancelled && !isPublicPage) router.replace("/login");
+        return;
+      }
+
+      if (cancelled) return;
+
+      const isAdmin = session.user.role === "admin";
+      const onboardingDone = await getOnboardingDone();
+      if (cancelled) return;
+
+      if (isPublicPage) {
+        router.replace((isAdmin || onboardingDone ? "/(tabs)/home" : "/choose-band") as any);
+      } else if (isAdmin && isOnboardingPage) {
+        router.replace("/(tabs)/home" as any);
+      } else if (onboardingDone && isOnboardingPage) {
+        router.replace("/(tabs)/home" as any);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [session, loading, segments, navState?.key]);
 
   return null;
@@ -90,6 +122,7 @@ export default function RootLayout() {
             <Stack.Screen name="reading" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="listening" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="camera" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
+            <Stack.Screen name="admin-questions" options={{ animation: "slide_from_right" }} />
           </Stack>
         </ThemeProvider>
       </UserProvider>

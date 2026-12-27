@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
+  Alert,
   Animated,
   Easing,
   Image,
@@ -11,19 +12,25 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "@/context/auth-context";
+import { syncGuest, updateMe } from "@/lib/api";
+import { getGuestProgress, setOnboardingDone } from "@/lib/storage";
 import { useUser } from "../context/user-context";
 import { onboardingStyles } from "../styles/onboarding";
 
 const TREE_IMAGE = require("../../assets/images/tree.png");
 
 const ReadyScreen = () => {
-  const { name: contextName } = useUser();
+  const { name: contextName, targetBand, dailyGoal, starter } = useUser();
+  const { user, refreshUser } = useAuth();
   const params = useLocalSearchParams<{ name?: string }>();
   const [dots, setDots] = useState(".........");
   const [isLoaded, setIsLoaded] = useState(false);
+  const [finishing, setFinishing] = useState(false);
 
   // Nama tersinkron dari context atau route params
-  const displayName = contextName || params.name || "Zoe";
+  const paramName = typeof params.name === "string" ? params.name : "";
+  const displayName = contextName || paramName || user?.name || "Zoe";
 
   // Animasi progress bar loading
   const progressAnim = useRef(new Animated.Value(0)).current;
@@ -60,9 +67,44 @@ const ReadyScreen = () => {
     outputRange: ["4%", "100%"],
   });
 
-  const handleFinish = () => {
-    // Lanjut ke tabs (home)
-    router.replace("/(tabs)/home" as any);
+  const handleFinish = async () => {
+    if (finishing) return;
+    setFinishing(true);
+
+    try {
+      await setOnboardingDone(true);
+
+      if (user) {
+        const band = targetBand ? Number(targetBand) : undefined;
+        const minutes = dailyGoal ? Number(dailyGoal) : undefined;
+        const profileFields = {
+          ...(starter ? { mascot: starter } : {}),
+          ...(band != null && !Number.isNaN(band) ? { target_band: band } : {}),
+          ...(minutes != null && !Number.isNaN(minutes) ? { daily_minutes: minutes } : {}),
+        };
+
+        await updateMe({ name: displayName, ...profileFields });
+
+        const guest = await getGuestProgress();
+        await syncGuest({
+          ...profileFields,
+          xp: guest.xp,
+          streak: guest.streak,
+          last_active_date: guest.last_active_date,
+          attempts: guest.attempts,
+        });
+
+        await refreshUser();
+      }
+    } catch (e: any) {
+      Alert.alert(
+        "Sinkron profil gagal",
+        e?.message ?? "Data onboarding tetap tersimpan di perangkat.",
+      );
+    } finally {
+      setFinishing(false);
+      router.replace("/(tabs)/home" as any);
+    }
   };
 
   return (
@@ -98,11 +140,12 @@ const ReadyScreen = () => {
               >
                 <TouchableOpacity
                   style={[onboardingStyles.nextButton, styles.nextButton]}
-                  onPress={handleFinish}
+                  onPress={() => void handleFinish()}
+                  disabled={finishing}
                   activeOpacity={0.8}
                 >
                   <Text style={onboardingStyles.nextButtonText}>
-                    Selanjutnya
+                    {finishing ? "Menyimpan..." : "Selanjutnya"}
                   </Text>
                 </TouchableOpacity>
               </Animated.View>

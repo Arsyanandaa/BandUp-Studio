@@ -16,7 +16,7 @@ const ACCENT = "#8B93FF";
 
 export default function CameraScreen() {
   const insets = useSafeAreaInsets();
-  const { session } = useAuth();
+  const { user, refreshUser } = useAuth();
   const [permission, requestPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView>(null);
 
@@ -57,10 +57,11 @@ export default function CameraScreen() {
   };
 
   const usePhoto = async () => {
-    if (!photoUri || !session) return;
+    if (!photoUri || !user) return;
     setSaving(true);
     try {
-      await saveAvatar(session.user.id, photoUri);
+      await saveAvatar(photoUri);
+      await refreshUser().catch(() => null);
       notifyAvatarUpdated();
       successHaptic();
       router.back();
