@@ -1,0 +1,290 @@
+diff --git a/src/app/(tabs)/afsar.tsx b/src/app/(tabs)/afsar.tsx
+index b8d54e4..655b936 100644
+--- a/src/app/(tabs)/afsar.tsx
++++ b/src/app/(tabs)/afsar.tsx
+@@ -287,7 +287,7 @@ export default function Afsar() {
+     ]);
+ 
+   const menu = [
+-    { label: "Edit Profile", icon: "pencil", onPress: () => comingSoon("Edit profile") },
++    { label: "Edit Profile", icon: "pencil", onPress: () => router.push("/edit-profile") },
+     { label: "Badges", icon: "ribbon-outline", onPress: () => comingSoon("Halaman badges") },
+     { label: "Notes", icon: "document-text-outline", onPress: () => router.push("/notes") },
+     session
+diff --git a/src/app/_layout.tsx b/src/app/_layout.tsx
+index f36b91b..03aa6c1 100644
+--- a/src/app/_layout.tsx
++++ b/src/app/_layout.tsx
+@@ -16,19 +16,31 @@ SplashScreen.preventAutoHideAsync();
+ // Guest boleh pakai app. Yang dijaga cuma: kalau sudah login, jangan diam di halaman login/register.
+ function AuthGate() {
+   const { session, loading } = useAuth();
+-  const { ready, onboardingDone, completeOnboarding } = useUser();
++  const { ready, onboardingDone, completeOnboarding, clearAccountData } = useUser();
++  const wasLoggedIn = useRef(false);
+   const segments = useSegments();
+   const navState = useRootNavigationState();
+ 
+   useEffect(() => {
+-    if (!navState?.key || loading || !ready || !session) return;
++    if (!navState?.key || loading || !ready) return;
++
++    if (!session) {
++      // Baru saja logout: bersihkan data di HP, balik ke Home sebagai guest
++      if (wasLoggedIn.current) {
++        wasLoggedIn.current = false;
++        clearAccountData();
++        resetTo("/(tabs)/home");
++      }
++      return;
++    }
++    wasLoggedIn.current = true;
+ 
+     // Akun yang login dianggap sudah onboarding, jadi setelah logout balik ke Home (guest)
+     if (!onboardingDone) completeOnboarding();
+ 
+     const first = (segments as string[])[0];
+     if (first === "login" || first === "register") resetTo("/(tabs)/home");
+-  }, [session, loading, ready, onboardingDone, completeOnboarding, segments, navState?.key]);
++  }, [session, loading, ready, onboardingDone, completeOnboarding, clearAccountData, segments, navState?.key]);
+ 
+   return null;
+ }
+@@ -86,6 +98,7 @@ export default function RootLayout() {
+             <Stack.Screen name="your-name" options={{ animation: "slide_from_right" }} />
+             <Stack.Screen name="ready" options={{ animation: "slide_from_right" }} />
+             <Stack.Screen name="(tabs)" />
++            <Stack.Screen name="edit-profile" options={{ animation: "slide_from_right" }} />
+             <Stack.Screen name="streak" options={{ animation: "fade" }} />
+             <Stack.Screen name="reading" options={{ animation: "slide_from_right" }} />
+             <Stack.Screen name="listening" options={{ animation: "slide_from_right" }} />
+diff --git a/src/app/choose-band.tsx b/src/app/choose-band.tsx
+index 5f0a1f9..47e5745 100644
+--- a/src/app/choose-band.tsx
++++ b/src/app/choose-band.tsx
+@@ -5,20 +5,9 @@ import { ImageBackground, Pressable, Text, View } from "react-native";
+ import { useSafeAreaInsets } from "react-native-safe-area-context";
+ import StepProgress from "../components/StepProgress";
+ import { useUser } from "../context/user-context";
++import { BAND_OPTIONS } from "../constants/options";
+ import PrimaryButton from "../components/PrimaryButton";
+ 
+-type BandOption = {
+-  id: string;
+-  label: string;
+-};
+-
+-const bandOptions: BandOption[] = [
+-  { id: "7.0", label: "7.0+" },
+-  { id: "6.5", label: "6.5" },
+-  { id: "6.0", label: "6.0" },
+-  { id: "5.5", label: "5.5" },
+-];
+-
+ const ChooseBandScreen = () => {
+   const { targetBand: selectedBand, setTargetBand: setSelectedBand } = useUser();
+   const insets = useSafeAreaInsets();
+@@ -51,7 +40,7 @@ const ChooseBandScreen = () => {
+       </View>
+ 
+       <View style={onboardingstyles.bandGrid}>
+-        {bandOptions.map((band) => {
++        {BAND_OPTIONS.map((band) => {
+           const isSelected = selectedBand === band.id;
+ 
+           return (
+diff --git a/src/app/daily-goal.tsx b/src/app/daily-goal.tsx
+index f871511..e02c3ae 100644
+--- a/src/app/daily-goal.tsx
++++ b/src/app/daily-goal.tsx
+@@ -8,6 +8,7 @@ import {
+   View,
+ } from "react-native";
+ import { SafeAreaView } from "react-native-safe-area-context";
++import { GOAL_MINUTES } from "../constants/options";
+ import StepProgress from "../components/StepProgress";
+ import { useUser } from "../context/user-context";
+ import { onboardingStyles } from "../styles/onboarding";
+@@ -32,7 +33,7 @@ const buildGoalOptions = (minutesList: number[]): GoalOption[] => {
+   return result;
+ };
+ 
+-const GOAL_OPTIONS = buildGoalOptions([5, 10, 20, 30]);
++const GOAL_OPTIONS = buildGoalOptions(GOAL_MINUTES);
+ 
+ const DailyGoalScreen = () => {
+   const { dailyGoal: selectedGoal, setDailyGoal: setSelectedGoal, completeOnboarding } = useUser();
+diff --git a/src/app/edit-profile.tsx b/src/app/edit-profile.tsx
+new file mode 100644
+index 0000000..200ba55
+--- /dev/null
++++ b/src/app/edit-profile.tsx
+@@ -0,0 +1,132 @@
++import { Ionicons } from "@expo/vector-icons";
++import { router } from "expo-router";
++import { useEffect, useState } from "react";
++import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
++import { useSafeAreaInsets } from "react-native-safe-area-context";
++import { BAND_OPTIONS, GOAL_MINUTES } from "../constants/options";
++import { STARTERS } from "../constants/starters";
++import { useAuth } from "../context/auth-context";
++import { useUser } from "../context/user-context";
++import { useProfile } from "../hooks/use-profile";
++import { supabase } from "../lib/supabase";
++import { colors } from "../styles/home";
++
++export default function EditProfileScreen() {
++  const insets = useSafeAreaInsets();
++  const { session } = useAuth();
++  const user = useUser();
++  const { profile, loading } = useProfile();
++
++  // Draft: baru disimpan setelah tombol Simpan ditekan
++  const [starter, setStarter] = useState(user.starter);
++  const [name, setName] = useState(user.name);
++  const [band, setBand] = useState(user.targetBand);
++  const [goal, setGoal] = useState(user.dailyGoal);
++  const [saving, setSaving] = useState(false);
++
++  // User login: nama dan band dari server yang dipakai
++  useEffect(() => {
++    if (!profile) return;
++    if (profile.display_name) setName(profile.display_name);
++    if (profile.target_band) setBand(profile.target_band);
++  }, [profile]);
++
++  const handleSave = async () => {
++    const trimmed = name.trim();
++    if (!trimmed) return;
++
++    if (session) {
++      setSaving(true);
++      const { error } = await supabase
++        .from("profiles")
++        .update({ display_name: trimmed, target_band: band || null })
++        .eq("id", session.user.id)
++        .select()
++        .single();
++      setSaving(false);
++      if (error) {
++        Alert.alert("Gagal menyimpan", error.message);
++        return;
++      }
++    }
++
++    // Maskot dan menit harian disimpan di HP saja
++    user.setName(trimmed);
++    user.setStarter(starter);
++    user.setTargetBand(band);
++    user.setDailyGoal(goal);
++    router.back();
++  };
++
++  if (session && loading) {
++    return (
++      <View style={[styles.screen, styles.center]}>
++        <ActivityIndicator color={colors.primary} />
++      </View>
++    );
++  }
++
++  const canSave = name.trim().length > 0 && !saving;
++
++  return (
++    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
++      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]} keyboardShouldPersistTaps="handled">
++        <Pressable onPress={() => router.back()} hitSlop={12}>
++          <Ionicons name="arrow-back" size={26} color={colors.white} />
++        </Pressable>
++        <Text style={styles.heading}>Edit Profil</Text>
++
++        <Text style={styles.label}>Maskot</Text>
++        <View style={styles.row}>
++          {STARTERS.map((item) => (
++            <Pressable key={item.id} style={[styles.option, starter === item.id && styles.selected]} onPress={() => setStarter(item.id)}>
++              <Image source={item.image} style={styles.mascot} resizeMode="contain" />
++              <Text style={styles.optionText}>{item.title}</Text>
++            </Pressable>
++          ))}
++        </View>
++
++        <Text style={styles.label}>Nama</Text>
++        <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Masukkan nama" placeholderTextColor={colors.muted} />
++
++        <Text style={styles.label}>Target band</Text>
++        <View style={styles.row}>
++          {BAND_OPTIONS.map((item) => (
++            <Pressable key={item.id} style={[styles.option, band === item.id && styles.selected]} onPress={() => setBand(item.id)}>
++              <Text style={styles.optionText}>{item.label}</Text>
++            </Pressable>
++          ))}
++        </View>
++
++        <Text style={styles.label}>Menit latihan per hari</Text>
++        <View style={styles.row}>
++          {GOAL_MINUTES.map((minutes) => (
++            <Pressable key={minutes} style={[styles.option, goal === `goal-${minutes}` && styles.selected]} onPress={() => setGoal(`goal-${minutes}`)}>
++              <Text style={styles.optionText}>{minutes}</Text>
++            </Pressable>
++          ))}
++        </View>
++
++        <Pressable style={[styles.button, !canSave && { opacity: 0.5 }]} onPress={handleSave} disabled={!canSave}>
++          <Text style={styles.buttonText}>{saving ? "Menyimpan..." : "Simpan"}</Text>
++        </Pressable>
++      </ScrollView>
++    </KeyboardAvoidingView>
++  );
++}
++
++const styles = StyleSheet.create({
++  screen: { flex: 1, backgroundColor: colors.background },
++  center: { justifyContent: "center", alignItems: "center" },
++  content: { paddingHorizontal: 24, paddingBottom: 48 },
++  heading: { fontFamily: "Poppins_700Bold", fontSize: 26, color: colors.white, marginTop: 16 },
++  label: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: colors.white, marginTop: 24, marginBottom: 10 },
++  row: { flexDirection: "row", gap: 10 },
++  option: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 14, borderRadius: 16, borderWidth: 2, borderColor: "transparent", backgroundColor: colors.card },
++  selected: { borderColor: colors.primaryLight, backgroundColor: "#3B46A8" },
++  optionText: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: colors.white, textAlign: "center" },
++  mascot: { width: 56, height: 56, marginBottom: 6 },
++  input: { backgroundColor: colors.card, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 14, fontSize: 16, color: colors.white },
++  button: { backgroundColor: colors.primary, borderRadius: 30, paddingVertical: 16, alignItems: "center", marginTop: 32 },
++  buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 16, color: colors.white },
++});
+diff --git a/src/constants/options.ts b/src/constants/options.ts
+new file mode 100644
+index 0000000..ee10d6a
+--- /dev/null
++++ b/src/constants/options.ts
+@@ -0,0 +1,9 @@
++// Pilihan yang dipakai di onboarding dan di Edit Profil
++export const BAND_OPTIONS = [
++  { id: "7.0", label: "7.0+" },
++  { id: "6.5", label: "6.5" },
++  { id: "6.0", label: "6.0" },
++  { id: "5.5", label: "5.5" },
++];
++
++export const GOAL_MINUTES = [5, 10, 20, 30];
+diff --git a/src/context/user-context.tsx b/src/context/user-context.tsx
+index 5732bb2..9f5661b 100644
+--- a/src/context/user-context.tsx
++++ b/src/context/user-context.tsx
+@@ -33,6 +33,7 @@ export type UserContextType = OnboardingData & {
+   setRestDays: (days: string[]) => void;
+   completeOnboarding: () => void;
+   resetUserData: () => void;
++  clearAccountData: () => void; // dipakai saat logout
+   // Tujuan setelah onboarding (tidak disimpan): "register" kalau datang dari tombol Daftar
+   nextAfterOnboarding: "register" | null;
+   setNextAfterOnboarding: (next: "register" | null) => void;
+@@ -80,6 +81,8 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
+         setRestDays: (restDays) => update({ restDays }),
+         completeOnboarding: () => update({ onboardingDone: true }),
+         resetUserData: () => setData(EMPTY_DATA),
++        // Hapus data akun, tapi onboarding tidak diulang
++        clearAccountData: () => setData({ ...EMPTY_DATA, onboardingDone: true }),
+         nextAfterOnboarding,
+         setNextAfterOnboarding,
+       }}

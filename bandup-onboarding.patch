@@ -1,0 +1,1006 @@
+diff --git a/package-lock.json b/package-lock.json
+index bdefb3a..daa87fb 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -12,6 +12,7 @@
+         "@expo/metro-runtime": "~58.0.17",
+         "@expo/ui": "~58.0.28",
+         "@expo/vector-icons": "^15.0.2",
++        "@react-native-async-storage/async-storage": "^2.2.0",
+         "@react-navigation/bottom-tabs": "^7.21.0",
+         "@supabase/supabase-js": "^2.119.2",
+         "base64-arraybuffer": "^1.0.2",
+@@ -2844,6 +2845,18 @@
+         }
+       }
+     },
++    "node_modules/@react-native-async-storage/async-storage": {
++      "version": "2.2.0",
++      "resolved": "https://registry.npmjs.org/@react-native-async-storage/async-storage/-/async-storage-2.2.0.tgz",
++      "integrity": "sha512-gvRvjR5JAaUZF8tv2Kcq/Gbt3JHwbKFYfmb445rhOj6NUMx3qPLixmDx5pZAyb9at1bYvJ4/eTUipU5aki45xw==",
++      "license": "MIT",
++      "dependencies": {
++        "merge-options": "^3.0.4"
++      },
++      "peerDependencies": {
++        "react-native": "^0.0.0-0 || >=0.65 <1.0"
++      }
++    },
+     "node_modules/@react-native-masked-view/masked-view": {
+       "version": "0.3.2",
+       "resolved": "https://registry.npmjs.org/@react-native-masked-view/masked-view/-/masked-view-0.3.2.tgz",
+@@ -6211,6 +6224,15 @@
+         "node": ">=0.12.0"
+       }
+     },
++    "node_modules/is-plain-obj": {
++      "version": "2.1.0",
++      "resolved": "https://registry.npmjs.org/is-plain-obj/-/is-plain-obj-2.1.0.tgz",
++      "integrity": "sha512-YWnfyRwxL/+SsrWYfOpUtz5b3YD+nyfkHvjbcanzk8zgyO4ASD67uVMRt8k5bM4lLMDnXfriRhOpemw+NfT1eA==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/is-wsl": {
+       "version": "2.2.0",
+       "resolved": "https://registry.npmjs.org/is-wsl/-/is-wsl-2.2.0.tgz",
+@@ -6845,6 +6867,18 @@
+       "integrity": "sha512-zYiwtZUcYyXKo/np96AGZAckk+FWWsUdJ3cHGGmld7+AhvcWmQyGCYUh1hc4Q/pkOhb65dQR/pqCyK0cOaHz4Q==",
+       "license": "MIT"
+     },
++    "node_modules/merge-options": {
++      "version": "3.0.4",
++      "resolved": "https://registry.npmjs.org/merge-options/-/merge-options-3.0.4.tgz",
++      "integrity": "sha512-2Sug1+knBjkaMsMgf1ctR1Ujx+Ayku4EdJN4Z+C2+JzoeF7A3OZ9KM2GY0CpQS51NR61LTurMJrRKPhSs3ZRTQ==",
++      "license": "MIT",
++      "dependencies": {
++        "is-plain-obj": "^2.1.0"
++      },
++      "engines": {
++        "node": ">=10"
++      }
++    },
+     "node_modules/merge-stream": {
+       "version": "2.0.0",
+       "resolved": "https://registry.npmjs.org/merge-stream/-/merge-stream-2.0.0.tgz",
+diff --git a/package.json b/package.json
+index 2f5bacd..e6dcf80 100644
+--- a/package.json
++++ b/package.json
+@@ -7,6 +7,7 @@
+     "@expo/metro-runtime": "~58.0.17",
+     "@expo/ui": "~58.0.28",
+     "@expo/vector-icons": "^15.0.2",
++    "@react-native-async-storage/async-storage": "^2.2.0",
+     "@react-navigation/bottom-tabs": "^7.21.0",
+     "@supabase/supabase-js": "^2.119.2",
+     "base64-arraybuffer": "^1.0.2",
+diff --git a/src/app/(tabs)/afsar.tsx b/src/app/(tabs)/afsar.tsx
+index b0e11b3..b8d54e4 100644
+--- a/src/app/(tabs)/afsar.tsx
++++ b/src/app/(tabs)/afsar.tsx
+@@ -211,7 +211,15 @@ export default function Afsar() {
+     }
+   };
+ 
++  // Foto dan banner butuh akun
++  const askToRegister = () =>
++    Alert.alert("Butuh akun", "Daftar dulu biar bisa pasang foto dan banner.", [
++      { text: "Nanti aja", style: "cancel" },
++      { text: "Login / Daftar", onPress: () => router.push("/login") },
++    ]);
++
+   const onAvatarPress = () => {
++    if (!session) return askToRegister();
+     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+     Alert.alert("Foto profil", "Mau ambil foto dari mana?", [
+       { text: "Ambil foto (kamera)", onPress: () => router.push("/camera") },
+@@ -263,6 +271,7 @@ export default function Afsar() {
+   };
+ 
+   const onBannerPress = () => {
++    if (!session) return askToRegister();
+     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+     Alert.alert("Ubah banner", "Pilih gambar atau video (maks 20 MB).", [
+       { text: "Pilih dari file", onPress: pickBanner },
+@@ -281,7 +290,9 @@ export default function Afsar() {
+     { label: "Edit Profile", icon: "pencil", onPress: () => comingSoon("Edit profile") },
+     { label: "Badges", icon: "ribbon-outline", onPress: () => comingSoon("Halaman badges") },
+     { label: "Notes", icon: "document-text-outline", onPress: () => router.push("/notes") },
+-    { label: "Logout", icon: "log-out-outline", onPress: confirmLogout, danger: true },
++    session
++      ? { label: "Logout", icon: "log-out-outline" as const, onPress: confirmLogout, danger: true }
++      : { label: "Login / Daftar", icon: "log-in-outline" as const, onPress: () => router.push("/login"), danger: false },
+   ] as const;
+ 
+   if (loading) {
+diff --git a/src/app/(tabs)/home.tsx b/src/app/(tabs)/home.tsx
+index ef8a03d..fe93aee 100644
+--- a/src/app/(tabs)/home.tsx
++++ b/src/app/(tabs)/home.tsx
+@@ -4,6 +4,7 @@ import ProgressCard from "@/components/home/ProgressCard";
+ import StreakBadge from "@/components/home/StreakBadge";
+ import WeeklyStreak, { DayStatus, WeekDay } from "@/components/home/WeeklyStreak";
+ import { homeAssets } from "@/constants/homeAssets";
++import { useAuth } from "@/context/auth-context";
+ import { useUser } from "@/context/user-context";
+ import { homeStyles as s } from "@/styles/home";
+ import { router } from "expo-router";
+@@ -59,6 +60,7 @@ const ACTIVITIES: Activity[] = [
+ 
+ export default function Home() {
+   const { name } = useUser();
++  const { session } = useAuth();
+   const [signingOut, setSigningOut] = useState(false); // BARU
+   const today = new Date();
+   const completed = new Set(COMPLETED_OFFSETS.map((n) => dateKey(addDays(today, -n))));
+@@ -103,7 +105,7 @@ export default function Home() {
+ 
+         {/* BARU: tombol keluar */}
+         <TouchableOpacity
+-          onPress={handleSignOut}
++          onPress={session ? handleSignOut : () => router.push("/login")}
+           disabled={signingOut}
+           style={{
+             marginTop: 24,
+@@ -113,7 +115,7 @@ export default function Home() {
+             backgroundColor: signingOut ? "#D3C6F2" : "#9B7EDE",
+           }}
+         >
+-          <Text style={{ color: "white", textAlign: "center", fontWeight: "600" }}>{signingOut ? "Loading..." : "Keluar"}</Text>
++          <Text style={{ color: "white", textAlign: "center", fontWeight: "600" }}>{!session ? "Login / Daftar" : signingOut ? "Loading..." : "Keluar"}</Text>
+         </TouchableOpacity>
+         {/* BARU: tombol ke notes */}
+         <TouchableOpacity
+diff --git a/src/app/_layout.tsx b/src/app/_layout.tsx
+index 7772ee5..f36b91b 100644
+--- a/src/app/_layout.tsx
++++ b/src/app/_layout.tsx
+@@ -8,40 +8,40 @@ import { useColorScheme } from "react-native";
+ 
+ import { AnimatedSplashOverlay } from "@/components/animated-icon";
+ import { AuthProvider, useAuth } from "@/context/auth-context";
+-import { UserProvider } from "@/context/user-context";
++import { UserProvider, useUser } from "@/context/user-context";
++import { resetTo } from "@/lib/navigation";
+ 
+ SplashScreen.preventAutoHideAsync();
+ 
++// Guest boleh pakai app. Yang dijaga cuma: kalau sudah login, jangan diam di halaman login/register.
+ function AuthGate() {
+   const { session, loading } = useAuth();
++  const { ready, onboardingDone, completeOnboarding } = useUser();
+   const segments = useSegments();
+   const navState = useRootNavigationState();
+ 
+   useEffect(() => {
+-    if (!navState?.key) return;
+-    if (loading) return;
++    if (!navState?.key || loading || !ready || !session) return;
+ 
+-    const first = (segments as string[])[0];
+-    const isPublicPage = first === undefined || first === "login" || first === "register";
++    // Akun yang login dianggap sudah onboarding, jadi setelah logout balik ke Home (guest)
++    if (!onboardingDone) completeOnboarding();
+ 
+-    if (!session && !isPublicPage) {
+-      router.replace("/login");
+-    } else if (session && isPublicPage) {
+-      router.replace("/choose-band");
+-    }
+-  }, [session, loading, segments, navState?.key]);
++    const first = (segments as string[])[0];
++    if (first === "login" || first === "register") resetTo("/(tabs)/home");
++  }, [session, loading, ready, onboardingDone, completeOnboarding, segments, navState?.key]);
+ 
+   return null;
+ }
+ 
+ function NotificationRouter() {
+   const { session, loading } = useAuth();
++  const { ready, onboardingDone } = useUser();
+   const segments = useSegments();
+   const response = Notifications.useLastNotificationResponse();
+   const handled = useRef("");
+ 
+   useEffect(() => {
+-    if (!response || loading || !session) return;
++    if (!response || loading || !ready || (!session && !onboardingDone)) return;
+     const first = (segments as string[])[0];
+     if (first === undefined || first === "login" || first === "register") return;
+ 
+@@ -55,7 +55,7 @@ function NotificationRouter() {
+       pathname: (content.data?.screen || "/notification-detail") as any,
+       params: { title: content.title ?? "", body: content.body ?? "" },
+     });
+-  }, [response, loading, session, segments]);
++  }, [response, loading, ready, onboardingDone, session, segments]);
+ 
+   return null;
+ }
+diff --git a/src/app/choose-band.tsx b/src/app/choose-band.tsx
+index d5e0013..5f0a1f9 100644
+--- a/src/app/choose-band.tsx
++++ b/src/app/choose-band.tsx
+@@ -1,9 +1,10 @@
+ import { onboardingstyles } from "@/styles/onboarding-band";
+ import { Ionicons } from "@expo/vector-icons";
+ import { router } from "expo-router";
+-import { useEffect, useState } from "react";
+ import { ImageBackground, Pressable, Text, View } from "react-native";
+ import { useSafeAreaInsets } from "react-native-safe-area-context";
++import StepProgress from "../components/StepProgress";
++import { useUser } from "../context/user-context";
+ import PrimaryButton from "../components/PrimaryButton";
+ 
+ type BandOption = {
+@@ -19,7 +20,7 @@ const bandOptions: BandOption[] = [
+ ];
+ 
+ const ChooseBandScreen = () => {
+-  const [selectedBand, setSelectedBand] = useState("");
++  const { targetBand: selectedBand, setTargetBand: setSelectedBand } = useUser();
+   const insets = useSafeAreaInsets();
+ 
+   const handleSelectBand = (id: string) => {
+@@ -34,19 +35,19 @@ const ChooseBandScreen = () => {
+     if (router.canGoBack()) {
+       router.back();
+     } else {
+-      router.replace("/");
++      router.replace("/your-name");
+     }
+   };
+ 
+-  useEffect(() => {
+-    console.log("Di Pilih : ", selectedBand);
+-  }, [selectedBand]);
+-
+   return (
+     <ImageBackground source={require("../../assets/images/bg-night.jpg")} resizeMode="cover" style={onboardingstyles.Background}>
++      <View style={{ position: "absolute", top: insets.top + 20, left: 24, right: 24 }}>
++        <StepProgress step={3} />
++      </View>
++
+       <View style={onboardingstyles.header}>
+-        <Text style={onboardingstyles.heading}>Pilih target Band mu</Text>
+-        <Text style={onboardingstyles.subtitle}>Tentukan tujuanmu, kita bisa merubahnya nanti.</Text>
++        <Text style={onboardingstyles.heading}>Target IELTS lu berapa?</Text>
++        <Text style={onboardingstyles.subtitle}>Tentukan tujuanmu, bisa diubah nanti.</Text>
+       </View>
+ 
+       <View style={onboardingstyles.bandGrid}>
+@@ -60,13 +61,12 @@ const ChooseBandScreen = () => {
+           );
+         })}
+       </View>
+-      <Text style={onboardingstyles.subtitle}>pilihan : {selectedBand}</Text>
+ 
+       <View style={{ marginTop: "auto", marginBottom: 4 }}>
+-        <PrimaryButton title="Selanjutnya" onPress={handleNext} />
++        <PrimaryButton title="Lanjut" onPress={handleNext} disabled={!selectedBand} />
+       </View>
+ 
+-      <Pressable style={[onboardingstyles.backButton, { marginTop: insets.top + 8 }]} onPress={handleBack} hitSlop={12}>
++      <Pressable style={[onboardingstyles.backButton, { marginTop: insets.top + 36 }]} onPress={handleBack} hitSlop={12}>
+         <Ionicons name="chevron-back" size={28} color="#FFFFFF" />
+       </Pressable>
+     </ImageBackground>
+diff --git a/src/app/choose-starter.tsx b/src/app/choose-starter.tsx
+index e8c7b96..99e8ab9 100644
+--- a/src/app/choose-starter.tsx
++++ b/src/app/choose-starter.tsx
+@@ -1,9 +1,7 @@
+ import { router } from "expo-router";
+-import { useState } from "react";
+ import {
+   Image,
+   ImageBackground,
+-  ImageSourcePropType,
+   ScrollView,
+   StyleSheet,
+   Text,
+@@ -11,38 +9,11 @@ import {
+   View,
+ } from "react-native";
+ import { SafeAreaView } from "react-native-safe-area-context";
++import StepProgress from "../components/StepProgress";
++import { STARTERS } from "../constants/starters";
++import { useUser } from "../context/user-context";
+ import { onboardingStyles } from "../styles/onboarding";
+ 
+-// Type untuk satu karakter starter
+-type Starter = {
+-  id: string;
+-  title: string;
+-  subtitle: string;
+-  image: ImageSourcePropType;
+-};
+-
+-// Array of objects, ditaruh di luar komponen supaya tidak dibuat ulang tiap render
+-const STARTERS: Starter[] = [
+-  {
+-    id: "owl",
+-    title: "Owl Scholar",
+-    subtitle: "+10% XP in Reading",
+-    image: require("../../assets/images/owl-scholar.png"),
+-  },
+-  {
+-    id: "cat",
+-    title: "Ninja Cat",
+-    subtitle: "+15s Speaking Timer",
+-    image: require("../../assets/images/ninja-cat.png"),
+-  },
+-  {
+-    id: "fox",
+-    title: "Robo Fox",
+-    subtitle: "1 Extra Life per day",
+-    image: require("../../assets/images/robo-fox.png"),
+-  },
+-];
+-
+ // Fungsi custom: cek apakah starter ini yang sedang dipilih
+ const isStarterSelected = (
+   selectedId: string | null,
+@@ -50,19 +21,19 @@ const isStarterSelected = (
+ ): boolean => selectedId === starterId;
+ 
+ const ChooseStarterScreen = () => {
+-  const [selectedStarter, setSelectedStarter] = useState<string | null>(null);
++  const { starter: selectedStarter, setStarter: setSelectedStarter } = useUser();
+ 
+   const handleBack = () => {
+     if (router.canGoBack()) {
+       router.back();
+     } else {
+-      router.replace("/daily-goal");
++      router.replace("/");
+     }
+   };
+ 
+   const handleNext = () => {
+     if (!selectedStarter) return;
+-    router.push("/rest-day");
++    router.push("/your-name");
+   };
+ 
+   return (
+@@ -77,6 +48,8 @@ const ChooseStarterScreen = () => {
+           bounces={false}
+           showsVerticalScrollIndicator={false}
+         >
++          <StepProgress step={1} />
++
+           <TouchableOpacity style={styles.backButton} onPress={handleBack}>
+             <View style={styles.arrowContainer}>
+               <View style={styles.arrowShaft} />
+@@ -86,10 +59,10 @@ const ChooseStarterScreen = () => {
+ 
+           <View style={onboardingStyles.headerContainer}>
+             <Text style={[onboardingStyles.screenTitle, styles.title]}>
+-              Choose your{"\n"}Starter
++              Mau ditemenin{"\n"}siapa?
+             </Text>
+             <Text style={[onboardingStyles.screenSubtitle, styles.subtitle]}>
+-              Set your goal, you can change it later.
++              Pilih maskotmu, bisa diganti nanti.
+             </Text>
+           </View>
+ 
+@@ -129,7 +102,7 @@ const ChooseStarterScreen = () => {
+                 { opacity: selectedStarter === null ? 0.5 : 1 },
+               ]}
+             >
+-              <Text style={onboardingStyles.nextButtonText}>Next</Text>
++              <Text style={onboardingStyles.nextButtonText}>Lanjut</Text>
+             </TouchableOpacity>
+           </View>
+         </ScrollView>
+diff --git a/src/app/daily-goal.tsx b/src/app/daily-goal.tsx
+index 4b33269..f871511 100644
+--- a/src/app/daily-goal.tsx
++++ b/src/app/daily-goal.tsx
+@@ -1,5 +1,4 @@
+ import { router } from "expo-router";
+-import { useState } from "react";
+ import {
+   ImageBackground,
+   ScrollView,
+@@ -9,6 +8,8 @@ import {
+   View,
+ } from "react-native";
+ import { SafeAreaView } from "react-native-safe-area-context";
++import StepProgress from "../components/StepProgress";
++import { useUser } from "../context/user-context";
+ import { onboardingStyles } from "../styles/onboarding";
+ 
+ // Type untuk satu pilihan durasi belajar
+@@ -25,7 +26,7 @@ const buildGoalOptions = (minutesList: number[]): GoalOption[] => {
+     result.push({
+       id: `goal-${minutesList[i]}`,
+       minutes: minutesList[i],
+-      label: `${minutesList[i]} min`,
++      label: `${minutesList[i]} menit`,
+     });
+   }
+   return result;
+@@ -34,7 +35,7 @@ const buildGoalOptions = (minutesList: number[]): GoalOption[] => {
+ const GOAL_OPTIONS = buildGoalOptions([5, 10, 20, 30]);
+ 
+ const DailyGoalScreen = () => {
+-  const [selectedGoal, setSelectedGoal] = useState<string | null>(null);
++  const { dailyGoal: selectedGoal, setDailyGoal: setSelectedGoal, completeOnboarding } = useUser();
+ 
+   const handleBack = () => {
+     if (router.canGoBack()) {
+@@ -46,7 +47,8 @@ const DailyGoalScreen = () => {
+ 
+   const handleNext = () => {
+     if (!selectedGoal) return;
+-    router.push("/choose-starter");
++    completeOnboarding();
++    router.push("/ready");
+   };
+ 
+   return (
+@@ -61,6 +63,8 @@ const DailyGoalScreen = () => {
+           bounces={false}
+           showsVerticalScrollIndicator={false}
+         >
++          <StepProgress step={4} />
++
+           <TouchableOpacity style={styles.backButton} onPress={handleBack}>
+             <View style={styles.arrowContainer}>
+               <View style={styles.arrowShaft} />
+@@ -70,10 +74,10 @@ const DailyGoalScreen = () => {
+ 
+           <View style={onboardingStyles.headerContainer}>
+             <Text style={[onboardingStyles.screenTitle, styles.title]}>
+-              Daily Study Goal
++              Sehari mau latihan berapa lama?
+             </Text>
+             <Text style={[onboardingStyles.screenSubtitle, styles.subtitle]}>
+-              How much time can you spend today?
++              Santai, bisa diubah nanti.
+             </Text>
+           </View>
+ 
+@@ -103,7 +107,7 @@ const DailyGoalScreen = () => {
+                 { opacity: selectedGoal === null ? 0.5 : 1 },
+               ]}
+             >
+-              <Text style={onboardingStyles.nextButtonText}>Next</Text>
++              <Text style={onboardingStyles.nextButtonText}>Mulai latihan</Text>
+             </TouchableOpacity>
+           </View>
+         </ScrollView>
+diff --git a/src/app/index.tsx b/src/app/index.tsx
+index a0ad46a..eae326f 100644
+--- a/src/app/index.tsx
++++ b/src/app/index.tsx
+@@ -1,8 +1,22 @@
+ import { welcomeStyles as s } from "@/styles/welcome";
+-import { router } from "expo-router";
++import { useAuth } from "@/context/auth-context";
++import { useUser } from "@/context/user-context";
++import { Redirect, router } from "expo-router";
+ import { Image, Text, TouchableOpacity, View } from "react-native";
+ 
+ export default function WelcomeScreen() {
++  const { session, loading } = useAuth();
++  const { ready, onboardingDone, setNextAfterOnboarding } = useUser();
++
++  // Tunggu data dibaca dulu, biar Welcome tidak kedip buat user lama
++  if (loading || !ready) return <View style={s.container} />;
++  if (session || onboardingDone) return <Redirect href="/(tabs)/home" />;
++
++  const handleStart = () => {
++    setNextAfterOnboarding(null);
++    router.push("/choose-starter");
++  };
++
+   return (
+     <View style={s.container}>
+       <View style={s.top}>
+@@ -21,20 +35,17 @@ export default function WelcomeScreen() {
+       </View>
+ 
+       <View style={s.bottom}>
++        <TouchableOpacity style={s.button} activeOpacity={0.8} onPress={handleStart}>
++          <Text style={s.buttonText}>MULAI</Text>
++        </TouchableOpacity>
++
+         <TouchableOpacity
+-          style={s.button}
++          style={s.buttonOutline}
+           activeOpacity={0.8}
+-          onPress={() => router.push("/register")}
++          onPress={() => router.push("/login")}
+         >
+-          <Text style={s.buttonText}>SIGN UP</Text>
++          <Text style={s.buttonOutlineText}>LOGIN</Text>
+         </TouchableOpacity>
+-
+-        <View style={s.loginRow}>
+-          <Text style={s.loginText}>SUDAH PUNYA AKUN? </Text>
+-          <TouchableOpacity onPress={() => router.push("/login")}>
+-            <Text style={s.loginLink}>LOG IN</Text>
+-          </TouchableOpacity>
+-        </View>
+       </View>
+     </View>
+   );
+diff --git a/src/app/login.tsx b/src/app/login.tsx
+index 03a6ff8..8ef07ad 100644
+--- a/src/app/login.tsx
++++ b/src/app/login.tsx
+@@ -8,6 +8,7 @@ import {
+   TouchableOpacity,
+   View,
+ } from "react-native";
++import { useUser } from "../context/user-context";
+ import AuthInput from "../components/AuthInput";
+ import { supabase } from "../lib/supabase";
+ import { authColors, authStyles as s } from "../styles/auth";
+@@ -34,6 +35,18 @@ export default function LoginScreen() {
+     }
+   };
+ 
++  const { onboardingDone, setNextAfterOnboarding } = useUser();
++
++  // Yang belum onboarding diisi dulu maskot dkk, baru ke Register
++  const handleSignUp = () => {
++    if (onboardingDone) {
++      router.replace("/register");
++    } else {
++      setNextAfterOnboarding("register");
++      router.push("/choose-starter");
++    }
++  };
++
+   const handleBack = () => {
+     if (router.canGoBack()) router.back();
+     else router.replace("/");
+@@ -87,13 +100,13 @@ export default function LoginScreen() {
+           disabled={loading}
+           activeOpacity={0.8}
+         >
+-          <Text style={s.buttonText}>{loading ? "LOADING..." : "LOG IN"}</Text>
++          <Text style={s.buttonText}>{loading ? "LOADING..." : "LOGIN"}</Text>
+         </TouchableOpacity>
+ 
+         <View style={s.switchRow}>
+           <Text style={s.switchText}>BELUM PUNYA AKUN? </Text>
+-          <TouchableOpacity onPress={() => router.replace("/register")}>
+-            <Text style={s.switchLink}>SIGN UP</Text>
++          <TouchableOpacity onPress={handleSignUp}>
++            <Text style={s.switchLink}>DAFTAR</Text>
+           </TouchableOpacity>
+         </View>
+       </ScrollView>
+diff --git a/src/app/ready.tsx b/src/app/ready.tsx
+index ec02cfa..39c37dd 100644
+--- a/src/app/ready.tsx
++++ b/src/app/ready.tsx
+@@ -1,4 +1,4 @@
+-import { router, useLocalSearchParams } from "expo-router";
++import { router } from "expo-router";
+ import { useEffect, useRef, useState } from "react";
+ import {
+   Animated,
+@@ -12,18 +12,17 @@ import {
+ } from "react-native";
+ import { SafeAreaView } from "react-native-safe-area-context";
+ import { useUser } from "../context/user-context";
++import { resetTo } from "../lib/navigation";
+ import { onboardingStyles } from "../styles/onboarding";
+ 
+ const TREE_IMAGE = require("../../assets/images/tree.png");
+ 
+ const ReadyScreen = () => {
+-  const { name: contextName } = useUser();
+-  const params = useLocalSearchParams<{ name?: string }>();
++  const { name, nextAfterOnboarding, setNextAfterOnboarding } = useUser();
+   const [dots, setDots] = useState(".........");
+   const [isLoaded, setIsLoaded] = useState(false);
+ 
+-  // Nama tersinkron dari context atau route params
+-  const displayName = contextName || params.name || "Zoe";
++  const displayName = name || "Zoe";
+ 
+   // Animasi progress bar loading
+   const progressAnim = useRef(new Animated.Value(0)).current;
+@@ -61,8 +60,12 @@ const ReadyScreen = () => {
+   });
+ 
+   const handleFinish = () => {
+-    // Lanjut ke tabs (home)
+-    router.replace("/(tabs)/home" as any);
++    if (nextAfterOnboarding === "register") {
++      setNextAfterOnboarding(null);
++      router.push("/register");
++    } else {
++      resetTo("/(tabs)/home");
++    }
+   };
+ 
+   return (
+@@ -75,9 +78,9 @@ const ReadyScreen = () => {
+         <View style={styles.container}>
+           {/* Header Section */}
+           <View style={styles.headerContainer}>
+-            <Text style={styles.title}>Ready, {displayName}?</Text>
++            <Text style={styles.title}>Siap, {displayName}?</Text>
+             <Text style={styles.subtitle}>
+-              Your Journey{"\n"}Begins now!
++              Petualanganmu{"\n"}dimulai sekarang!
+             </Text>
+           </View>
+ 
+@@ -102,7 +105,7 @@ const ReadyScreen = () => {
+                   activeOpacity={0.8}
+                 >
+                   <Text style={onboardingStyles.nextButtonText}>
+-                    Selanjutnya
++                    Lanjut
+                   </Text>
+                 </TouchableOpacity>
+               </Animated.View>
+@@ -114,7 +117,7 @@ const ReadyScreen = () => {
+                   />
+                 </View>
+                 <Text style={styles.loadingText}>
+-                  Loading Your Adventure{dots}
++                  Menyiapkan petualangan{dots}
+                 </Text>
+               </View>
+             )}
+diff --git a/src/app/register.tsx b/src/app/register.tsx
+index 4549e9d..a1c8bf8 100644
+--- a/src/app/register.tsx
++++ b/src/app/register.tsx
+@@ -8,6 +8,7 @@ import {
+   TouchableOpacity,
+   View,
+ } from "react-native";
++import { resetTo } from "../lib/navigation";
+ import AuthInput from "../components/AuthInput";
+ import { supabase } from "../lib/supabase";
+ import { authColors, authStyles as s } from "../styles/auth";
+@@ -87,13 +88,17 @@ export default function RegisterScreen() {
+           disabled={loading}
+           activeOpacity={0.8}
+         >
+-          <Text style={s.buttonText}>{loading ? "LOADING..." : "SIGN UP"}</Text>
++          <Text style={s.buttonText}>{loading ? "LOADING..." : "DAFTAR"}</Text>
++        </TouchableOpacity>
++
++        <TouchableOpacity style={s.switchRow} onPress={() => resetTo("/(tabs)/home")}>
++          <Text style={s.switchLink}>NANTI AJA</Text>
+         </TouchableOpacity>
+ 
+         <View style={s.switchRow}>
+           <Text style={s.switchText}>SUDAH PUNYA AKUN? </Text>
+           <TouchableOpacity onPress={() => router.replace("/login")}>
+-            <Text style={s.switchLink}>LOG IN</Text>
++            <Text style={s.switchLink}>LOGIN</Text>
+           </TouchableOpacity>
+         </View>
+       </ScrollView>
+diff --git a/src/app/your-name.tsx b/src/app/your-name.tsx
+index 19f2c5d..90e8fe1 100644
+--- a/src/app/your-name.tsx
++++ b/src/app/your-name.tsx
+@@ -12,18 +12,21 @@ import {
+   View,
+ } from "react-native";
+ import { SafeAreaView } from "react-native-safe-area-context";
++import StepProgress from "../components/StepProgress";
++import { STARTERS } from "../constants/starters";
+ import { useUser } from "../context/user-context";
+ import { onboardingStyles } from "../styles/onboarding";
+ 
+ const YourNameScreen = () => {
+-  const { name: savedName, setName } = useUser();
++  const { name: savedName, setName, starter } = useUser();
++  const mascot = STARTERS.find((item) => item.id === starter) ?? STARTERS[0];
+   const [name, setNameInput] = useState(savedName || "");
+ 
+   const handleBack = () => {
+     if (router.canGoBack()) {
+       router.back();
+     } else {
+-      router.replace("/rest-day" as any);
++      router.replace("/choose-starter");
+     }
+   };
+ 
+@@ -31,14 +34,8 @@ const YourNameScreen = () => {
+     const trimmedName = name.trim();
+     if (!trimmedName) return;
+ 
+-    // Simpan nama ke context secara sinkron untuk page selanjutnya
+     setName(trimmedName);
+-
+-    // Navigasi ke page ready (juga menyertakan route params sebagai opsi sinkron ganda)
+-    router.push({
+-      pathname: "/ready" as any,
+-      params: { name: trimmedName },
+-    });
++    router.push("/choose-band");
+   };
+ 
+   const isButtonEnabled = name.trim().length > 0;
+@@ -55,6 +52,8 @@ const YourNameScreen = () => {
+           behavior={Platform.OS === "ios" ? "padding" : undefined}
+         >
+           <View style={styles.contentContainer}>
++            <StepProgress step={2} />
++
+             {/* Back Button */}
+             <TouchableOpacity
+               style={styles.backButton}
+@@ -72,12 +71,12 @@ const YourNameScreen = () => {
+               {/* Mascot + Question Row */}
+               <View style={styles.promptRow}>
+                 <Image
+-                  source={require("../../assets/images/owl-scholar.png")}
++                  source={mascot.image}
+                   style={styles.owlImage}
+                   resizeMode="contain"
+                 />
+                 <Text style={styles.promptText}>
+-                  Apa panggilan untuk Anda?
++                  Gw panggil lu apa?
+                 </Text>
+               </View>
+ 
+@@ -110,7 +109,7 @@ const YourNameScreen = () => {
+                 activeOpacity={0.8}
+               >
+                 <Text style={onboardingStyles.nextButtonText}>
+-                  Selanjutnya
++                  Lanjut
+                 </Text>
+               </TouchableOpacity>
+             </View>
+diff --git a/src/components/PrimaryButton.tsx b/src/components/PrimaryButton.tsx
+index 4a92b52..072aaa8 100644
+--- a/src/components/PrimaryButton.tsx
++++ b/src/components/PrimaryButton.tsx
+@@ -4,12 +4,13 @@ import { onboardingstyles } from "../styles/onboarding-band";
+ type PrimaryButtonProps = {
+     title: string;
+     onPress: () => void;
++    disabled?: boolean;
+ };
+ 
+-const PrimaryButton = ({title, onPress}: PrimaryButtonProps) => {
++const PrimaryButton = ({title, onPress, disabled}: PrimaryButtonProps) => {
+   return (
+     <Pressable
+-    onPress={onPress} style = {onboardingstyles.button}>
++    onPress={onPress} disabled={disabled} style = {[onboardingstyles.button, disabled && { opacity: 0.5 }]}>
+     <Text style = {onboardingstyles.buttonText}>{title}</Text>
+     </Pressable>
+   )
+diff --git a/src/components/StepProgress.tsx b/src/components/StepProgress.tsx
+new file mode 100644
+index 0000000..440b7a4
+--- /dev/null
++++ b/src/components/StepProgress.tsx
+@@ -0,0 +1,19 @@
++import { StyleSheet, View } from "react-native";
++
++const TOTAL_STEPS = 4;
++
++export default function StepProgress({ step }: { step: number }) {
++  return (
++    <View style={styles.row} accessibilityLabel={`Langkah ${step} dari ${TOTAL_STEPS}`}>
++      {Array.from({ length: TOTAL_STEPS }, (_, i) => (
++        <View key={i} style={[styles.bar, i < step && styles.barActive]} />
++      ))}
++    </View>
++  );
++}
++
++const styles = StyleSheet.create({
++  row: { flexDirection: "row", gap: 6, marginBottom: 20 },
++  bar: { flex: 1, height: 6, borderRadius: 3, backgroundColor: "rgba(255, 255, 255, 0.25)" },
++  barActive: { backgroundColor: "#95A4FC" },
++});
+diff --git a/src/constants/starters.ts b/src/constants/starters.ts
+new file mode 100644
+index 0000000..e20f4bb
+--- /dev/null
++++ b/src/constants/starters.ts
+@@ -0,0 +1,14 @@
++import { ImageSourcePropType } from "react-native";
++
++export type Starter = {
++  id: string;
++  title: string;
++  subtitle: string;
++  image: ImageSourcePropType;
++};
++
++export const STARTERS: Starter[] = [
++  { id: "owl", title: "Owl Scholar", subtitle: "+10% XP di Reading", image: require("../../assets/images/owl-scholar.png") },
++  { id: "cat", title: "Ninja Cat", subtitle: "+15 detik waktu Speaking", image: require("../../assets/images/ninja-cat.png") },
++  { id: "fox", title: "Robo Fox", subtitle: "1 nyawa ekstra per hari", image: require("../../assets/images/robo-fox.png") },
++];
+diff --git a/src/context/user-context.tsx b/src/context/user-context.tsx
+index e516700..5732bb2 100644
+--- a/src/context/user-context.tsx
++++ b/src/context/user-context.tsx
+@@ -1,58 +1,87 @@
+-import React, { createContext, useContext, useState, ReactNode } from "react";
++import AsyncStorage from "@react-native-async-storage/async-storage";
++import React, { createContext, ReactNode, useContext, useEffect, useState } from "react";
+ 
+-export type UserContextType = {
++const STORAGE_KEY = "bandup.onboarding";
++
++// Data yang disimpan di HP (dipakai guest maupun user)
++type OnboardingData = {
+   name: string;
++  targetBand: string;
++  dailyGoal: string | null;
++  starter: string | null;
++  restDays: string[];
++  onboardingDone: boolean;
++};
++
++const EMPTY_DATA: OnboardingData = {
++  name: "",
++  targetBand: "",
++  dailyGoal: null,
++  starter: null,
++  restDays: [],
++  onboardingDone: false,
++};
++
++export type UserContextType = OnboardingData & {
++  ready: boolean; // true kalau data dari HP sudah selesai dibaca
+   setName: (name: string) => void;
+   userName: string;
+   setUserName: (name: string) => void;
+-  targetBand?: string;
+-  setTargetBand?: (band: string) => void;
+-  dailyGoal?: string | null;
+-  setDailyGoal?: (goal: string | null) => void;
+-  starter?: string | null;
+-  setStarter?: (starter: string | null) => void;
+-  restDays?: string[];
+-  setRestDays?: (days: string[]) => void;
+-  resetUserData?: () => void;
++  setTargetBand: (band: string) => void;
++  setDailyGoal: (goal: string | null) => void;
++  setStarter: (starter: string | null) => void;
++  setRestDays: (days: string[]) => void;
++  completeOnboarding: () => void;
++  resetUserData: () => void;
++  // Tujuan setelah onboarding (tidak disimpan): "register" kalau datang dari tombol Daftar
++  nextAfterOnboarding: "register" | null;
++  setNextAfterOnboarding: (next: "register" | null) => void;
+ };
+ 
+ const UserContext = createContext<UserContextType | undefined>(undefined);
+ 
+ export const UserProvider = ({ children }: { children: ReactNode }) => {
+-  const [name, setNameState] = useState<string>("");
+-  const [targetBand, setTargetBand] = useState<string>("");
+-  const [dailyGoal, setDailyGoal] = useState<string | null>(null);
+-  const [starter, setStarter] = useState<string | null>(null);
+-  const [restDays, setRestDays] = useState<string[]>([]);
++  const [data, setData] = useState<OnboardingData>(EMPTY_DATA);
++  const [ready, setReady] = useState(false);
++  const [nextAfterOnboarding, setNextAfterOnboarding] = useState<"register" | null>(null);
++
++  // Baca sekali waktu app dibuka
++  useEffect(() => {
++    AsyncStorage.getItem(STORAGE_KEY)
++      .then((raw) => {
++        if (raw) setData({ ...EMPTY_DATA, ...JSON.parse(raw) });
++      })
++      .catch((e) => console.warn("Gagal baca data onboarding", e))
++      .finally(() => setReady(true));
++  }, []);
+ 
+-  const setName = (newName: string) => {
+-    setNameState(newName);
+-  };
++  // Simpan tiap ada perubahan (setelah data lama selesai dibaca, biar tidak ketimpa)
++  useEffect(() => {
++    if (!ready) return;
++    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data)).catch((e) =>
++      console.warn("Gagal simpan data onboarding", e),
++    );
++  }, [data, ready]);
+ 
+-  const resetUserData = () => {
+-    setNameState("");
+-    setTargetBand("");
+-    setDailyGoal(null);
+-    setStarter(null);
+-    setRestDays([]);
+-  };
++  const update = (patch: Partial<OnboardingData>) => setData((prev) => ({ ...prev, ...patch }));
++  const setName = (name: string) => update({ name });
+ 
+   return (
+     <UserContext.Provider
+       value={{
+-        name,
++        ...data,
++        ready,
+         setName,
+-        userName: name,
++        userName: data.name,
+         setUserName: setName,
+-        targetBand,
+-        setTargetBand,
+-        dailyGoal,
+-        setDailyGoal,
+-        starter,
+-        setStarter,
+-        restDays,
+-        setRestDays,
+-        resetUserData,
++        setTargetBand: (targetBand) => update({ targetBand }),
++        setDailyGoal: (dailyGoal) => update({ dailyGoal }),
++        setStarter: (starter) => update({ starter }),
++        setRestDays: (restDays) => update({ restDays }),
++        completeOnboarding: () => update({ onboardingDone: true }),
++        resetUserData: () => setData(EMPTY_DATA),
++        nextAfterOnboarding,
++        setNextAfterOnboarding,
+       }}
+     >
+       {children}
+@@ -67,4 +96,3 @@ export const useUser = (): UserContextType => {
+   }
+   return context;
+ };
+-
+diff --git a/src/lib/navigation.ts b/src/lib/navigation.ts
+new file mode 100644
+index 0000000..5031e2e
+--- /dev/null
++++ b/src/lib/navigation.ts
+@@ -0,0 +1,7 @@
++import { Href, router } from "expo-router";
++
++// Pindah layar sambil membuang riwayat, biar tombol back tidak balik ke onboarding / login
++export function resetTo(href: Href) {
++  if (router.canDismiss()) router.dismissAll();
++  router.replace(href);
++}
+diff --git a/src/styles/welcome.ts b/src/styles/welcome.ts
+index 7eb0c89..2cbf98c 100644
+--- a/src/styles/welcome.ts
++++ b/src/styles/welcome.ts
+@@ -65,6 +65,22 @@ export const welcomeStyles = StyleSheet.create({
+     letterSpacing: 1,
+     color: welcomeColors.white,
+   },
++  buttonOutline: {
++    width: "100%",
++    height: 63,
++    borderRadius: 38,
++    borderWidth: 2,
++    borderColor: welcomeColors.primary,
++    alignItems: "center",
++    justifyContent: "center",
++    marginTop: 12,
++  },
++  buttonOutlineText: {
++    fontFamily: "Poppins_600SemiBold",
++    fontSize: 14,
++    letterSpacing: 1,
++    color: welcomeColors.primary,
++  },
+   loginRow: {
+     flexDirection: "row",
+     marginTop: 20,
