@@ -1,4 +1,5 @@
 
+import { incrementUnreadNotificationCount } from "@/lib/notification-badge";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
@@ -45,6 +46,7 @@ export async function notifyNow() {
     content: content("BandUp", "Yuk latihan IELTS sekarang!"),
     trigger: { channelId: "default" },
   });
+  await incrementUnreadNotificationCount();
 }
 
 export async function notifyLater(seconds: number) {
@@ -58,6 +60,7 @@ export async function notifyLater(seconds: number) {
       channelId: "default",
     },
   });
+  await incrementUnreadNotificationCount();
 }
 
 export async function getPushToken() {
@@ -78,6 +81,7 @@ export async function notifyAvatarUpdated() {
       },
       trigger: null,
     });
+    await incrementUnreadNotificationCount();
   } catch {
     // notifikasi hanya pelengkap
   }

@@ -200,7 +200,7 @@ export default function Afsar() {
 
     setUploading(true);
     try {
-      await saveAvatar(session!.user.id, res.assets[0].uri);
+      await saveAvatar(res.assets[0].uri);
       await refresh();
       notifyAvatarUpdated();
       successHaptic();

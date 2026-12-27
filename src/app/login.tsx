@@ -9,10 +9,11 @@ import {
   View,
 } from "react-native";
 import AuthInput from "../components/AuthInput";
-import { supabase } from "../lib/supabase";
+import { useAuth } from "@/context/auth-context";
 import { authColors, authStyles as s } from "../styles/auth";
 
 export default function LoginScreen() {
+  const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -20,17 +21,24 @@ export default function LoginScreen() {
   const [isError, setIsError] = useState(false);
 
   const handleLogin = async () => {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
+      setIsError(true);
+      setMessage("Email dan password wajib diisi.");
+      return;
+    }
+
     setLoading(true);
     setMessage("");
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setLoading(false);
-
-    if (error) {
-      setIsError(true);
-      setMessage("Gagal login: " + error.message);
-    } else {
+    try {
+      await login(trimmedEmail, password);
       setIsError(false);
       setMessage("Berhasil! Login berhasil.");
+    } catch (e: any) {
+      setIsError(true);
+      setMessage("Gagal login: " + (e?.message ?? "Coba lagi."));
+    } finally {
+      setLoading(false);
     }
   };
 

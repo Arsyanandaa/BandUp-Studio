@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useUser } from "../context/user-context";
 import { onboardingStyles } from "../styles/onboarding";
 
 // Type untuk satu karakter starter
@@ -50,6 +51,7 @@ const isStarterSelected = (
 ): boolean => selectedId === starterId;
 
 const ChooseStarterScreen = () => {
+  const { setStarter } = useUser();
   const [selectedStarter, setSelectedStarter] = useState<string | null>(null);
 
   const handleBack = () => {
@@ -62,6 +64,7 @@ const ChooseStarterScreen = () => {
 
   const handleNext = () => {
     if (!selectedStarter) return;
+    setStarter?.(selectedStarter);
     router.push("/rest-day");
   };
 

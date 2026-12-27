@@ -1,10 +1,11 @@
 import { onboardingstyles } from "@/styles/onboarding-band";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ImageBackground, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import PrimaryButton from "../components/PrimaryButton";
+import { useUser } from "../context/user-context";
 
 type BandOption = {
   id: string;
@@ -19,6 +20,7 @@ const bandOptions: BandOption[] = [
 ];
 
 const ChooseBandScreen = () => {
+  const { setTargetBand } = useUser();
   const [selectedBand, setSelectedBand] = useState("");
   const insets = useSafeAreaInsets();
 
@@ -28,6 +30,7 @@ const ChooseBandScreen = () => {
 
   const handleNext = () => {
     if (!selectedBand) return;
+    setTargetBand?.(selectedBand);
     router.push("/daily-goal");
   };
   const handleBack = () => {
@@ -37,10 +40,6 @@ const ChooseBandScreen = () => {
       router.replace("/");
     }
   };
-
-  useEffect(() => {
-    console.log("Di Pilih : ", selectedBand);
-  }, [selectedBand]);
 
   return (
     <ImageBackground source={require("../../assets/images/bg-night.jpg")} resizeMode="cover" style={onboardingstyles.Background}>
