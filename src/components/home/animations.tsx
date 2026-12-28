@@ -1,4 +1,4 @@
-import * as Haptics from "expo-haptics";
+import { tapHaptic } from "@/lib/haptics";
 import { ReactNode, useEffect, useState } from "react";
 import { Pressable, StyleProp, Text, TextStyle, ViewStyle } from "react-native";
 import Animated, {
@@ -14,7 +14,7 @@ import Animated, {
 
 type BoxProps = { children: ReactNode; style?: StyleProp<ViewStyle> };
 
-export const tap = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+export const tap = () => tapHaptic();
 
 export function FadeInUp({ delay = 0, from = "bottom", children, style }: BoxProps & { delay?: number; from?: "bottom" | "right" }) {
   const entering = from === "right" ? FadeInRight : EnterUp;

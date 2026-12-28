@@ -1,5 +1,4 @@
 import { Ionicons } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -7,6 +6,7 @@ import Animated, { FadeIn, ZoomIn, useAnimatedStyle, useSharedValue, withDelay, 
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { CountUp, FadeInUp } from "@/components/home/animations";
 import StreakFlame from "@/components/home/StreakFlame";
+import { successHaptic } from "@/lib/haptics";
 import { colors } from "@/styles/home";
 
 const LABELS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
@@ -25,7 +25,7 @@ export default function StreakScreen() {
 
   useEffect(() => {
     width.value = withDelay(2100, withTiming(pillWidth, { duration: 700 }));
-    const t = setTimeout(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success), 2000);
+    const t = setTimeout(() => successHaptic(), 2000);
     return () => clearTimeout(t);
   }, [pillWidth, width]);
 

@@ -4,14 +4,13 @@ import { useAuth } from "@/context/auth-context";
 import { useUser } from "@/context/user-context";
 import { useProfile } from "@/hooks/use-profile";
 import { saveAvatar } from "@/lib/avatar";
-import { successHaptic } from "@/lib/haptics";
+import { mediumHaptic, successHaptic, tapHaptic } from "@/lib/haptics";
 import { notifyAvatarUpdated } from "@/lib/notify";
 import { supabase } from "@/lib/supabase";
 import { uploadToBucket } from "@/lib/upload";
 import { colors } from "@/styles/home";
 import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
-import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
@@ -212,7 +211,7 @@ export default function Afsar() {
   };
 
   const onAvatarPress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    mediumHaptic();
     Alert.alert("Foto profil", "Mau ambil foto dari mana?", [
       { text: "Ambil foto (kamera)", onPress: () => router.push("/camera") },
       { text: "Pilih dari galeri", onPress: pickAvatarFromGallery },
@@ -249,7 +248,7 @@ export default function Afsar() {
       if (error) throw error;
 
       await refresh();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      successHaptic();
     } catch (e: any) {
       Alert.alert("Gagal upload banner", e.message ?? "Coba lagi ya.");
     } finally {
@@ -263,7 +262,7 @@ export default function Afsar() {
   };
 
   const onBannerPress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    tapHaptic();
     Alert.alert("Ubah banner", "Pilih gambar atau video (maks 20 MB).", [
       { text: "Pilih dari file", onPress: pickBanner },
       ...(hasBanner ? [{ text: "Balik ke bulan (default)", onPress: resetBanner }] : []),
@@ -279,6 +278,7 @@ export default function Afsar() {
 
   const menu = [
     { label: "Panel Admin", icon: "shield-checkmark-outline", onPress: () => router.push("/admin" as any) },
+    { label: "Notifikasi & Haptics", icon: "notifications-outline", onPress: () => router.push("/notifications" as any) },
     { label: "Edit Profile", icon: "pencil", onPress: () => comingSoon("Edit profile") },
     { label: "Badges", icon: "ribbon-outline", onPress: () => comingSoon("Halaman badges") },
     { label: "Notes", icon: "document-text-outline", onPress: () => router.push("/notes") },
