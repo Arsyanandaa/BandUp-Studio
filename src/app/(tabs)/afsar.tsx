@@ -8,12 +8,16 @@ import { useUser } from "@/context/user-context";
 import { useProfile } from "@/hooks/use-profile";
 import { useProgress } from "@/hooks/use-progress";
 import { saveAvatar } from "@/lib/avatar";
-import { successHaptic } from "@/lib/haptics";
+import { mediumHaptic, successHaptic, tapHaptic } from "@/lib/haptics";
 import { notifyAvatarUpdated } from "@/lib/notify";
 import { uploadBanner } from "@/lib/api";
 import { colors } from "@/styles/home";
 import { Ionicons } from "@expo/vector-icons";
+<<<<<<< HEAD
 import * as Haptics from "expo-haptics";
+=======
+import * as DocumentPicker from "expo-document-picker";
+>>>>>>> feature/haptic-notifications
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
@@ -287,8 +291,12 @@ export default function Afsar() {
   };
 
   const onAvatarPress = () => {
+<<<<<<< HEAD
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (!session) return askToLogin();
+=======
+    mediumHaptic();
+>>>>>>> feature/haptic-notifications
     Alert.alert("Foto profil", "Mau ambil foto dari mana?", [
       { text: "Ambil foto (kamera)", onPress: () => router.push("/camera") },
       { text: "Pilih dari galeri", onPress: pickAvatarFromGallery },
@@ -314,7 +322,7 @@ export default function Afsar() {
     try {
       await uploadBanner(file.uri);
       await refresh();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      successHaptic();
     } catch (e: any) {
       Alert.alert("Gagal upload banner", e.message ?? "Coba lagi ya.");
     } finally {
@@ -323,11 +331,19 @@ export default function Afsar() {
   };
 
   const onBannerPress = () => {
+<<<<<<< HEAD
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (!session) return askToLogin();
     Alert.alert("Ubah banner", "Pilih gambar (maks 2 MB).", [
       { text: "Pilih dari galeri", onPress: pickBanner },
       { text: "Batal", style: "cancel" },
+=======
+    tapHaptic();
+    Alert.alert("Ubah banner", "Pilih gambar atau video (maks 20 MB).", [
+      { text: "Pilih dari file", onPress: pickBanner },
+      ...(hasBanner ? [{ text: "Balik ke bulan (default)", onPress: resetBanner }] : []),
+      { text: "Batal", style: "cancel" as const },
+>>>>>>> feature/haptic-notifications
     ]);
   };
 
@@ -348,6 +364,7 @@ export default function Afsar() {
   };
 
   const menu = [
+<<<<<<< HEAD
     {
       label: "Lihat tur",
       icon: "help-circle-outline",
@@ -382,6 +399,14 @@ export default function Afsar() {
           onPress: () => router.push("/login"),
           danger: false,
         },
+=======
+    { label: "Panel Admin", icon: "shield-checkmark-outline", onPress: () => router.push("/admin" as any) },
+    { label: "Notifikasi & Haptics", icon: "notifications-outline", onPress: () => router.push("/notifications" as any) },
+    { label: "Edit Profile", icon: "pencil", onPress: () => comingSoon("Edit profile") },
+    { label: "Badges", icon: "ribbon-outline", onPress: () => comingSoon("Halaman badges") },
+    { label: "Notes", icon: "document-text-outline", onPress: () => router.push("/notes") },
+    { label: "Logout", icon: "log-out-outline", onPress: confirmLogout, danger: true },
+>>>>>>> feature/haptic-notifications
   ] as const;
 
   if (loading) {
