@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-
 import { incrementUnreadNotificationCount } from "@/lib/notification-badge";
-=======
->>>>>>> feature/haptic-notifications
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
@@ -153,11 +149,8 @@ export async function notifyNow(title = "BandUp", body = "Yuk latihan IELTS seka
     content: makeContent(title, body),
     trigger: Platform.OS === "android" ? { channelId: DEFAULT_CHANNEL_ID } : null,
   });
-<<<<<<< HEAD
   await incrementUnreadNotificationCount();
-=======
   return true;
->>>>>>> feature/haptic-notifications
 }
 
 export async function notifyLater(seconds = 10): Promise<boolean> {
@@ -171,11 +164,8 @@ export async function notifyLater(seconds = 10): Promise<boolean> {
       channelId: DEFAULT_CHANNEL_ID,
     },
   });
-<<<<<<< HEAD
   await incrementUnreadNotificationCount();
-=======
   return true;
->>>>>>> feature/haptic-notifications
 }
 
 export async function notifyStreakReminder(streakDays = 4): Promise<boolean> {

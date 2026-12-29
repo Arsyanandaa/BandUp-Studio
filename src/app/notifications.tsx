@@ -1,9 +1,3 @@
-<<<<<<< HEAD
-import { clearUnreadNotificationCount } from "@/lib/notification-badge";
-import { getPushToken, notifyLater, notifyNow } from "@/lib/notify";
-import { useEffect, useState } from "react";
-import { Share, Text, TouchableOpacity, View } from "react-native";
-=======
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -34,6 +28,7 @@ import {
   tapHaptic,
   warningHaptic,
 } from "@/lib/haptics";
+import { clearUnreadNotificationCount } from "@/lib/notification-badge";
 import {
   type NotificationPermissionInfo,
   type ScheduledReminder,
@@ -48,7 +43,6 @@ import {
   requestNotificationPermission,
 } from "@/lib/notify";
 import { adminColors, adminStyles as s } from "@/styles/admin";
->>>>>>> feature/haptic-notifications
 
 const HAPTIC_TESTS = [
   { key: "light", label: "Light", icon: "radio-button-on-outline" as const, color: adminColors.info, run: () => tapHaptic() },
@@ -73,19 +67,6 @@ export default function NotificationsScreen() {
   const [hapticsOn, setHapticsOn] = useState(isHapticsEnabled());
   const [lastHaptic, setLastHaptic] = useState("");
 
-<<<<<<< HEAD
-  useEffect(() => {
-    void clearUnreadNotificationCount();
-  }, []);
-
-  const handleToken = async () => {
-    try {
-      const result = await getPushToken();
-      console.log("Push token:", result);
-      setToken(result);
-    } catch (e) {
-      setToken(`Gagal: ${(e as Error).message}`);
-=======
   const refreshStatus = useCallback(async () => {
     const [permInfo, items, hapticsPref] = await Promise.all([
       getPermissionInfo(),
@@ -99,6 +80,7 @@ export default function NotificationsScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      void clearUnreadNotificationCount();
       refreshStatus();
     }, [refreshStatus]),
   );
@@ -115,7 +97,6 @@ export default function NotificationsScreen() {
       successHaptic();
     } else {
       warningHaptic();
->>>>>>> feature/haptic-notifications
     }
   };
 

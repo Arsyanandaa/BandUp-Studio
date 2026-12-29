@@ -8,13 +8,9 @@ import { Platform, useColorScheme } from "react-native";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { AuthProvider, useAuth } from "@/context/auth-context";
-<<<<<<< HEAD
 import { UserProvider, useUser } from "@/context/user-context";
 import { resetTo } from "@/lib/navigation";
-=======
-import { UserProvider } from "@/context/user-context";
 import { loadHapticsPreference } from "@/lib/haptics";
->>>>>>> feature/haptic-notifications
 
 SplashScreen.preventAutoHideAsync();
 
