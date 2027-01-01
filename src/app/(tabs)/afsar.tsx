@@ -150,7 +150,7 @@ function SectionTitle({ title, right }: { title: string; right?: string }) {
 
 export default function Afsar() {
   const insets = useSafeAreaInsets();
-  const { session, logout } = useAuth();
+  const { session, logout, isAdmin } = useAuth();
   const { name, targetBand } = useUser();
   const { profile, loading, error, refresh } = useProfile();
   const [uploading, setUploading] = useState(false);
@@ -369,7 +369,15 @@ export default function Afsar() {
       onPress: () => router.push("/daily-reminder"),
     },
     { label: "Notifikasi & Haptics", icon: "notifications-outline", onPress: () => router.push("/notifications" as any) },
-    { label: "Panel Admin", icon: "shield-checkmark-outline", onPress: () => router.push("/admin" as any) },
+    ...(isAdmin
+  ? [
+      {
+        label: "Panel Admin",
+        icon: "shield-checkmark-outline" as const,
+        onPress: () => router.push("/admin" as any),
+      },
+    ]
+  : []),
     session
       ? {
           label: "Logout",
