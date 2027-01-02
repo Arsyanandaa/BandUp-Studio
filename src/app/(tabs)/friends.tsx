@@ -1,3 +1,4 @@
+import Background from "@/components/friends/Background";
 import FriendRow from "@/components/friends/FriendRow";
 import { useAuth } from "@/context/auth-context";
 import {
@@ -120,6 +121,7 @@ export default function Friends() {
   if (!session) {
     return (
       <View style={[s.screen, s.center]}>
+        <Background />
         <Ionicons name="people" size={56} color="#8E97FD" />
         <Text style={s.section}>Friends</Text>
         <Text style={s.hint}>Login dulu buat nambah teman dan chat bareng mereka.</Text>
@@ -131,8 +133,9 @@ export default function Friends() {
   }
 
   return (
-    <ScrollView
-      style={s.screen}
+    <View style={s.screen}>
+      <Background />
+      <ScrollView
       contentContainerStyle={[s.content, { paddingTop: insets.top + 20 }]}
       keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor="#fff" />}
@@ -207,6 +210,7 @@ export default function Friends() {
           )}
         </>
       )}
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }

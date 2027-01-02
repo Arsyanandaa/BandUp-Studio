@@ -2,6 +2,7 @@ import { colors } from "@/styles/home";
 import { StyleSheet } from "react-native";
 
 export const chatStyles = StyleSheet.create({
+  flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: "row",

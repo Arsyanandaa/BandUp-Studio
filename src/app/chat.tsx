@@ -1,3 +1,4 @@
+import Background from "@/components/friends/Background";
 import { useAuth } from "@/context/auth-context";
 import { setActiveChat } from "@/lib/active-chat";
 import { getMessages, sendMessage, type ChatMessage } from "@/lib/api";
@@ -97,7 +98,9 @@ export default function Chat() {
   const back = () => (router.canGoBack() ? router.back() : router.replace("/(tabs)/friends"));
 
   return (
-    <KeyboardAvoidingView style={c.screen} behavior="padding">
+    <View style={c.screen}>
+      <Background />
+      <KeyboardAvoidingView style={c.flex} behavior="padding">
       <View style={[c.header, { paddingTop: insets.top + 12 }]}>
         <Pressable onPress={back} hitSlop={12}>
           <Ionicons name="chevron-back" size={26} color="#fff" />
@@ -147,6 +150,7 @@ export default function Chat() {
           <Ionicons name="send" size={18} color="#fff" />
         </Pressable>
       </View>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }

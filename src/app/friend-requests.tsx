@@ -1,3 +1,4 @@
+import Background from "@/components/friends/Background";
 import FriendRow from "@/components/friends/FriendRow";
 import { useAuth } from "@/context/auth-context";
 import { acceptFriendRequest, getFriendRequests, rejectFriendRequest, type FriendRequest } from "@/lib/api";
@@ -49,7 +50,9 @@ export default function FriendRequests() {
   };
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={[s.content, { paddingTop: insets.top + 20 }]}>
+    <View style={s.screen}>
+      <Background />
+      <ScrollView contentContainerStyle={[s.content, { paddingTop: insets.top + 20 }]}>
       <View style={s.header}>
         <Pressable onPress={() => router.back()} hitSlop={12}>
           <Ionicons name="chevron-back" size={26} color="#fff" />
@@ -82,6 +85,7 @@ export default function FriendRequests() {
           }
         />
       ))}
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
