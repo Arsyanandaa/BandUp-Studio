@@ -338,3 +338,33 @@ export async function cancelAllScheduledReminders(): Promise<void> {
     JSON.stringify({ ...current, enabled: false }),
   ).catch(() => {});
 }
+
+/* ---------- Notifikasi pertemanan & chat ---------- */
+
+// Dipanggil sekali setelah login, biar izin ditanya sebelum ada yang masuk
+export async function prepareSocialNotifications(): Promise<void> {
+  try {
+    await ensurePermission();
+  } catch {
+    // notifikasi hanya pelengkap
+  }
+}
+
+export async function notifySocial(
+  title: string,
+  body: string,
+  screen: string,
+  params: Record<string, string> = {},
+): Promise<void> {
+  try {
+    if (!(await ensurePermission())) return;
+
+    await Notifications.scheduleNotificationAsync({
+      content: { title, body, data: { screen, params } },
+      trigger: Platform.OS === "android" ? { channelId: DEFAULT_CHANNEL_ID } : null,
+    });
+    await incrementUnreadNotificationCount();
+  } catch {
+    // notifikasi hanya pelengkap
+  }
+}

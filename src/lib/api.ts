@@ -427,3 +427,21 @@ export function acceptFriendRequest(id: number): Promise<{ status: string }> {
 export function rejectFriendRequest(id: number): Promise<{ message: string }> {
   return request(`/api/friends/requests/${id}`, { method: "DELETE" });
 }
+
+export function getMessages(userId: number, afterId = 0): Promise<ChatMessage[]> {
+  return request<ChatMessage[]>(`/api/friends/${userId}/messages?after_id=${afterId}`);
+}
+
+export function sendMessage(userId: number, body: string): Promise<ChatMessage> {
+  return request<ChatMessage>(`/api/friends/${userId}/messages`, { method: "POST", body: { body } });
+}
+
+export type FriendUpdates = {
+  requests: FriendRequest[];
+  friends: Array<{ id: number; name: string }>;
+  unread: Array<ChatMessage & { sender_name: string }>;
+};
+
+export function getFriendUpdates(): Promise<FriendUpdates> {
+  return request<FriendUpdates>("/api/friends/updates");
+}

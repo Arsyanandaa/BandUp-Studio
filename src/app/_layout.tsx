@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import { Platform, useColorScheme } from "react-native";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
+import FriendNotifier from "@/components/friends/FriendNotifier";
 import { AuthProvider, useAuth } from "@/context/auth-context";
 import { UserProvider, useUser } from "@/context/user-context";
 import { resetTo } from "@/lib/navigation";
@@ -66,7 +67,11 @@ function NativeNotificationRouter() {
 
     router.push({
       pathname: (content.data?.screen || "/notification-detail") as any,
-      params: { title: content.title ?? "", body: content.body ?? "" },
+      params: {
+        title: content.title ?? "",
+        body: content.body ?? "",
+        ...(content.data?.params as Record<string, string> | undefined),
+      },
     });
   }, [response, loading, ready, onboardingDone, session, segments]);
 
@@ -99,6 +104,7 @@ export default function RootLayout() {
           <AnimatedSplashOverlay />
           <AuthGate />
           <NotificationRouter />
+          <FriendNotifier />
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="index" />
             <Stack.Screen name="choose-band" options={{ animation: "slide_from_right" }} />
@@ -109,6 +115,7 @@ export default function RootLayout() {
             <Stack.Screen name="ready" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="friend-requests" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="chat" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="edit-profile" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="streak" options={{ animation: "fade" }} />
             <Stack.Screen name="reading" options={{ animation: "slide_from_right" }} />

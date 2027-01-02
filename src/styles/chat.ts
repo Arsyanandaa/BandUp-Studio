@@ -1,0 +1,40 @@
+import { colors } from "@/styles/home";
+import { StyleSheet } from "react-native";
+
+export const chatStyles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#1F3A9E",
+  },
+  title: { flex: 1, fontFamily: "Poppins_700Bold", fontSize: 18, color: colors.white },
+  list: { padding: 16, gap: 8 },
+  bubble: { maxWidth: "80%", borderRadius: 18, paddingVertical: 8, paddingHorizontal: 14 },
+  mine: { alignSelf: "flex-end", backgroundColor: "#4A57E0", borderBottomRightRadius: 4 },
+  theirs: { alignSelf: "flex-start", backgroundColor: "#0E1A4F", borderBottomLeftRadius: 4 },
+  body: { fontFamily: "Poppins_400Regular", fontSize: 14, lineHeight: 21, color: colors.white },
+  time: { fontFamily: "Poppins_400Regular", fontSize: 10, color: "#C3C9F0", alignSelf: "flex-end" },
+  composer: { flexDirection: "row", alignItems: "flex-end", gap: 10, paddingHorizontal: 16, paddingTop: 10 },
+  input: {
+    flex: 1,
+    maxHeight: 120,
+    backgroundColor: "#0E1A4F",
+    borderWidth: 1,
+    borderColor: "#1F3A9E",
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    fontFamily: "Poppins_400Regular",
+    fontSize: 14,
+    color: colors.white,
+  },
+  send: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#4A57E0", alignItems: "center", justifyContent: "center" },
+  sendOff: { opacity: 0.4 },
+  empty: { fontFamily: "Poppins_400Regular", fontSize: 13, color: "#9AA3D9", textAlign: "center", padding: 16 },
+  error: { fontFamily: "Poppins_400Regular", fontSize: 12, color: "#FF6B6B", textAlign: "center", padding: 8 },
+});

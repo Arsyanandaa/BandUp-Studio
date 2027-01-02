@@ -52,6 +52,9 @@ export default function Friends() {
   useFocusEffect(
     useCallback(() => {
       void load();
+      // Segarkan daftar selama halaman ini dibuka (pesan baru, request baru)
+      const timer = setInterval(load, 5000);
+      return () => clearInterval(timer);
     }, [load]),
   );
 
@@ -191,7 +194,7 @@ export default function Friends() {
                 key={friend.id}
                 user={friend}
                 subtitle={friend.last_message?.body ?? "Belum ada pesan"}
-                onPress={() => Alert.alert("Segera hadir", "Chat lagi disiapin.")}
+                onPress={() => router.push({ pathname: "/chat", params: { id: friend.id, name: friend.name } })}
                 right={
                   friend.unread_count > 0 ? (
                     <View style={s.badge}>
