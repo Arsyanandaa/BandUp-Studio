@@ -19,9 +19,7 @@ type IconName = keyof typeof Ionicons.glyphMap;
 
 const TABS: Record<string, { label: string; icon: IconName }> = {
   home: { label: "Home", icon: "home" },
-  sleep: { label: "Sleep", icon: "moon" },
-  meditate: { label: "Meditate", icon: "leaf" },
-  music: { label: "Music", icon: "musical-notes" },
+  friends: { label: "Friends", icon: "people" },
   afsar: { label: "Profil", icon: "person" },
 };
 

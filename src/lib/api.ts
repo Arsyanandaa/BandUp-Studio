@@ -362,3 +362,68 @@ export function deleteQuestion(id: number): Promise<{ message: string }> {
     method: "DELETE",
   });
 }
+
+// ---------- Friends ----------
+
+export type FriendProfile = {
+  id: number;
+  name: string;
+  avatar_url: string | null;
+  mascot: string | null;
+};
+
+export type FriendRelation = "none" | "sent" | "received" | "friends";
+
+export type UserSearchResult = FriendProfile & {
+  email_masked: string;
+  relation: FriendRelation;
+};
+
+export type ChatMessage = {
+  id: number;
+  sender_id: number;
+  receiver_id: number;
+  body: string;
+  created_at: string;
+};
+
+export type Friend = FriendProfile & {
+  unread_count: number;
+  last_message: ChatMessage | null;
+};
+
+export type FriendRequest = {
+  id: number;
+  user: FriendProfile;
+};
+
+const withAvatar = <T extends FriendProfile>(profile: T): T => ({
+  ...profile,
+  avatar_url: normalizeUrl(profile.avatar_url),
+});
+
+export async function searchUsers(query: string): Promise<UserSearchResult[]> {
+  const data = await request<UserSearchResult[]>(`/api/users/search?q=${encodeURIComponent(query)}`);
+  return data.map(withAvatar);
+}
+
+export async function getFriends(): Promise<Friend[]> {
+  return (await request<Friend[]>("/api/friends")).map(withAvatar);
+}
+
+export async function getFriendRequests(): Promise<FriendRequest[]> {
+  const data = await request<FriendRequest[]>("/api/friends/requests");
+  return data.map((item) => ({ ...item, user: withAvatar(item.user) }));
+}
+
+export function sendFriendRequest(userId: number): Promise<{ status: "pending" | "accepted" }> {
+  return request("/api/friends/requests", { method: "POST", body: { user_id: userId } });
+}
+
+export function acceptFriendRequest(id: number): Promise<{ status: string }> {
+  return request(`/api/friends/requests/${id}/accept`, { method: "POST" });
+}
+
+export function rejectFriendRequest(id: number): Promise<{ message: string }> {
+  return request(`/api/friends/requests/${id}`, { method: "DELETE" });
+}

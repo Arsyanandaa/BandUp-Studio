@@ -108,6 +108,7 @@ export default function RootLayout() {
             <Stack.Screen name="your-name" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="ready" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="friend-requests" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="edit-profile" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="streak" options={{ animation: "fade" }} />
             <Stack.Screen name="reading" options={{ animation: "slide_from_right" }} />

@@ -50,7 +50,7 @@ export default function MascotTour() {
     {
       tab: "home",
       title: "Menu bawah",
-      text: "Pindah halaman lewat menu di bawah: Home, Sleep, Meditate, Music, dan Profil. Sleep, Meditate, dan Music masih disiapin.",
+      text: "Pindah halaman lewat menu di bawah: Home, Friends, dan Profil. Di Friends lu bisa cari teman pake nama dan terima request dari mereka.",
     },
     {
       tab: "afsar",
@@ -62,7 +62,7 @@ export default function MascotTour() {
     {
       tab: "afsar",
       title: "Catatan",
-      text: "Pake \"Today I learned\" buat nulis singkat apa yang lu pelajari hari ini (hilang setelah 24 jam). Buat catatan biasa, buka menu Notes.",
+      text: "Pake \"Today I learned\" buat nulis singkat apa yang lu pelajari hari ini (hilang setelah 24 jam).",
     },
     {
       tab: "afsar",

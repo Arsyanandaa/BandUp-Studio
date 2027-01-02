@@ -10,9 +10,7 @@ export default function TabsLayout() {
       screenOptions={{ headerShown: false }}
     >
       <Tabs.Screen name="home" />
-      <Tabs.Screen name="sleep" />
-      <Tabs.Screen name="meditate" />
-      <Tabs.Screen name="music" />
+      <Tabs.Screen name="friends" />
       <Tabs.Screen name="afsar" />
     </Tabs>
   );

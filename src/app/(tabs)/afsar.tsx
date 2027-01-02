@@ -358,12 +358,6 @@ export default function Afsar() {
       onPress: () => router.push("/edit-profile"),
     },
     {
-      label: "Notes",
-      icon: "document-text-outline",
-      onPress: () => router.push("/notes"),
-    },
-
-    {
       label: "Pengingat Harian",
       icon: "alarm-outline",
       onPress: () => router.push("/daily-reminder"),
